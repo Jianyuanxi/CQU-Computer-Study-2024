@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自助咖啡 · 定制与下单</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", sans-serif; background: #e9e6e1; display: flex; justify-content: center; padding: 24px 0; color: #222; }
+  .phone { width: 375px; height: 720px; background: #fff; border-radius: 28px; box-shadow: 0 8px 30px rgba(0,0,0,.18); overflow: hidden; display: flex; flex-direction: column; }
+  .bar { background: #2b2420; color: #fff; padding: 14px 16px; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+  .bar .back { cursor: pointer; font-size: 20px; visibility: hidden; }
+  .page { display: none; flex: 1; flex-direction: column; overflow: auto; }
+  .page.on { display: flex; }
+  .tabs { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #eee; }
+  .tab, .opt { border: 1px solid #2b2420; border-radius: 16px; padding: 5px 14px; font-size: 14px; cursor: pointer; background: #fff; }
+  .tab.on, .opt.on { background: #2b2420; color: #fff; }
+  .item { display: flex; align-items: center; padding: 14px 16px; border-bottom: 1px solid #f2f2f2; }
+  .pic { width: 54px; height: 54px; border-radius: 10px; background: #c8a27c; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; margin-right: 12px; }
+  .item .info { flex: 1; } .item .name { font-size: 16px; } .item .desc { font-size: 12px; color: #666; margin-top: 4px; }
+  .price { color: #b5542b; font-weight: bold; }
+  .plus { width: 30px; height: 30px; border-radius: 50%; background: #2b2420; color: #fff; border: none; font-size: 20px; cursor: pointer; margin-left: 10px; }
+  .sec { padding: 14px 16px; border-bottom: 1px solid #f2f2f2; }
+  .sec h4 { font-size: 14px; color: #666; font-weight: normal; margin-bottom: 10px; }
+  .opts { display: flex; gap: 10px; }
+  .qty { display: flex; align-items: center; gap: 16px; font-size: 18px; }
+  .qty button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #2b2420; background: #fff; font-size: 18px; cursor: pointer; }
+  .foot { margin-top: auto; padding: 12px 16px; border-top: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .btn { background: #2b2420; color: #fff; border: none; border-radius: 20px; padding: 10px 26px; font-size: 15px; cursor: pointer; }
+  .btn.ghost { background: #fff; color: #2b2420; border: 1px solid #2b2420; }
+  .btn.sim { background: #07c160; }
+  .center { text-align: center; padding: 18px 16px; }
+  .amount { font-size: 30px; color: #b5542b; font-weight: bold; margin: 6px 0; }
+  .qr { width: 190px; height: 190px; margin: 12px auto; border: 1px solid #eee; display: block; }
+  .muted { color: #666; font-size: 13px; }
+  .row { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+  .steps { display: flex; justify-content: space-between; padding: 26px 30px 8px; position: relative; }
+  .steps::before { content: ""; position: absolute; left: 50px; right: 50px; top: 40px; height: 3px; background: #ddd; }
+  .step { position: relative; text-align: center; font-size: 13px; color: #777; width: 70px; }
+  .dot { width: 30px; height: 30px; border-radius: 50%; background: #ddd; margin: 0 auto 6px; color: #fff; line-height: 30px; }
+  .step.on { color: #2b2420; } .step.on .dot { background: #2b2420; }
+  .code { font-size: 44px; letter-spacing: 8px; font-weight: bold; margin: 8px 0; }
+  .tip { font-size: 18px; margin-top: 18px; }
+  .toast { position: fixed; top: 40px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.75); color: #fff; padding: 8px 18px; border-radius: 6px; display: none; font-size: 14px; }
+  .kv { font-size: 14px; color: #555; line-height: 1.9; text-align: left; margin: 10px 24px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="bar"><span class="back" id="back" onclick="go('menu')">‹</span><span id="title">饮品菜单</span></div>
+
+  <!-- ① 饮品菜单页 -->
+  <div class="page on" id="menu">
+    <div class="tabs" id="tabs"></div>
+    <div id="list"></div>
+  </div>
+
+  <!-- ② 饮品定制页 -->
+  <div class="page" id="custom">
+    <div class="item"><div class="pic">☕</div><div class="info"><div class="name" id="cName"></div><div class="desc" id="cDesc"></div></div><span class="price" id="cBase"></span></div>
+    <div class="sec"><h4>杯型</h4><div class="opts" data-k="size"><span class="opt on">中杯</span><span class="opt">大杯</span></div></div>
+    <div class="sec"><h4>温度</h4><div class="opts" data-k="temperature"><span class="opt on">热</span><span class="opt">冰</span></div></div>
+    <div class="sec"><h4>甜度</h4><div class="opts" data-k="sweetness"><span class="opt">无糖</span><span class="opt">半糖</span><span class="opt on">标准糖</span></div></div>
+    <div class="sec"><h4>数量（1～5 杯）</h4><div class="qty"><button onclick="setQty(-1)">−</button><span id="qty">1</span><button onclick="setQty(1)">+</button></div></div>
+    <div class="foot"><span>合计 <span class="price" id="total"></span></span><button class="btn" onclick="submitOrder()">提交订单</button></div>
+  </div>
+
+  <!-- ③ 订单支付页 -->
+  <div class="page" id="pay">
+    <div class="center">
+      <div class="muted" id="pOrderNo"></div>
+      <div class="amount" id="pAmount"></div>
+      <div class="muted" id="pSpec"></div>
+      <img class="qr" id="pQr" alt="支付二维码">
+      <div class="muted">请使用微信扫码支付，剩余 <b id="pLeft"></b></div>
+      <div class="row"><button class="btn ghost" onclick="cancelOrder()">取消订单</button><button class="btn" onclick="checkPaid()">我已支付</button></div>
+      <div class="row"><button class="btn sim" onclick="simPay()">模拟微信扫码付款（仿真支付平台）</button></div>
+    </div>
+  </div>
+
+  <!-- ④ 制作进度页 -->
+  <div class="page" id="progress">
+    <div class="steps">
+      <div class="step" id="s1"><div class="dot">1</div>已支付</div>
+      <div class="step" id="s2"><div class="dot">2</div>制作中</div>
+      <div class="step" id="s3"><div class="dot">3</div>已完成</div>
+    </div>
+    <div class="center">
+      <div class="tip" id="gTip">正在为您制作…</div>
+      <div class="muted" style="margin-top:16px">取杯码</div>
+      <div class="code" id="gCode">----</div>
+      <div class="kv" id="gInfo"></div>
+      <button class="btn ghost" onclick="go('menu')" style="margin-top:10px">再来一杯</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// OrderPage：采集规格、前置校验、显示二维码、接收状态推送
+const TOKEN = "demo-token";
+const H = { "Content-Type": "application/json", "Authorization": "Bearer " + TOKEN };
+const SIZE_EXTRA = { "中杯": 0, "大杯": 300 };     // 仅用于页面预估显示，实际金额以服务端为准
+const STATUS_TEXT = { UNPAID: "待支付", PAID: "已支付", MAKING: "制作中", COMPLETED: "已完成", CANCELLED: "已取消" };
+let drinks = [], cur = null, qty = 1, order = null, es = null, timer = null;
+
+const $ = id => document.getElementById(id);
+const yuan = f => "¥" + (f / 100).toFixed(2);
+function toast(t) { const e = $("toast"); e.textContent = t; e.style.display = "block"; setTimeout(() => e.style.display = "none", 1800); }
+function go(p) {
+  document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === p));
+  $("title").textContent = { menu: "饮品菜单", custom: "饮品定制", pay: "订单支付", progress: "制作进度" }[p];
+  $("back").style.visibility = p === "custom" ? "visible" : "hidden";
+}
+
+async function loadMenu() {
+  drinks = (await (await fetch("/api/drinks")).json()).data;
+  const cats = [...new Set(drinks.map(d => d.category))];
+  $("tabs").innerHTML = cats.map((c, i) => `<span class="tab ${i ? "" : "on"}" onclick="showCat(this,'${c}')">${c}</span>`).join("");
+  showCat($("tabs").firstChild, cats[0]);
+}
+function showCat(el, c) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t === el));
+  $("list").innerHTML = drinks.filter(d => d.category === c).map(d =>
+    `<div class="item"><div class="pic">☕</div><div class="info"><div class="name">${d.name}</div><div class="desc">${d.desc}</div></div>
+     <span class="price">${yuan(d.base_price)}</span><button class="plus" onclick="openCustom(${d.drink_id})">+</button></div>`).join("");
+}
+function openCustom(id) {
+  cur = drinks.find(d => d.drink_id === id); qty = 1;
+  $("cName").textContent = cur.name; $("cDesc").textContent = cur.desc; $("cBase").textContent = yuan(cur.base_price);
+  document.querySelectorAll(".opts").forEach(g => g.querySelectorAll(".opt").forEach((o, i, all) =>
+    o.classList.toggle("on", o.textContent === { size: "中杯", temperature: "热", sweetness: "标准糖" }[g.dataset.k])));
+  $("qty").textContent = qty; updateTotal(); go("custom");
+}
+document.querySelectorAll(".opts").forEach(g => g.addEventListener("click", e => {
+  if (!e.target.classList.contains("opt")) return;
+  g.querySelectorAll(".opt").forEach(o => o.classList.toggle("on", o === e.target)); updateTotal();
+}));
+function spec() {
+  const s = {}; document.querySelectorAll(".opts").forEach(g => { const on = g.querySelector(".opt.on"); s[g.dataset.k] = on ? on.textContent : null; });
+  s.quantity = qty; return s;
+}
+function setQty(d) { qty = Math.min(5, Math.max(1, qty + d)); $("qty").textContent = qty; updateTotal(); }
+function updateTotal() { const s = spec(); $("total").textContent = yuan((cur.base_price + SIZE_EXTRA[s.size]) * s.quantity); }
+
+function validateSpec(s) {
+  if (!s.size || !s.temperature || !s.sweetness) return "请选择完整的规格";
+  if (s.quantity < 1 || s.quantity > 5) return "数量须为 1～5 杯";
+  return null;
+}
+async function submitOrder() {
+  const s = spec(), err = validateSpec(s);
+  if (err) return toast(err);
+  const r = await (await fetch("/api/orders", { method: "POST", headers: H, body: JSON.stringify({ drinkId: cur.drink_id, spec: s, machineId: "M001" }) })).json();
+  if (r.code) return toast(r.msg);
+  order = r.data; showPay();
+}
+function showPay() {
+  $("pOrderNo").textContent = "订单号 " + order.order_no;
+  $("pAmount").textContent = yuan(order.amount);
+  const s = order.spec; $("pSpec").textContent = `${order.drink_name} · ${s.size}/${s.temperature}/${s.sweetness} × ${s.quantity}`;
+  $("pQr").src = "/api/qrcode?text=" + encodeURIComponent(order.code_url);
+  clearInterval(timer);
+  const tick = () => { const left = Math.max(0, Math.round(order.expire_at - Date.now() / 1000));
+    $("pLeft").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; };
+  tick(); timer = setInterval(tick, 1000);
+  listen(); go("pay");
+}
+function listen() {           // 订阅订单状态推送
+  if (es) es.close();
+  es = new EventSource(`/api/orders/${order.order_no}/events?token=${TOKEN}`);
+  es.onmessage = e => onStatus(JSON.parse(e.data));
+}
+function onStatus(o) {
+  order = Object.assign(order, o);
+  if (o.status === "CANCELLED") { clearInterval(timer); toast("订单已取消"); go("menu"); return; }
+  if (o.status === "UNPAID") return;
+  clearInterval(timer);
+  ["PAID", "MAKING", "COMPLETED"].forEach((st, i) =>
+    $("s" + (i + 1)).classList.toggle("on", ["PAID", "MAKING", "COMPLETED"].indexOf(o.status) >= i));
+  $("gTip").textContent = { PAID: "支付成功，正在下发制作指令…", MAKING: "正在为您制作，请稍候…", COMPLETED: "制作完成，请取杯" }[o.status];
+  $("gCode").textContent = o.pickup_code || "----";
+  const s = order.spec;
+  $("gInfo").innerHTML = `订单号：${order.order_no}<br>饮品：${order.drink_name}（${s.size}/${s.temperature}/${s.sweetness} × ${s.quantity}）<br>金额：${yuan(order.amount)}<br>咖啡机：${order.machine_id}<br>状态：${STATUS_TEXT[o.status]}`;
+  go("progress");
+}
+async function checkPaid() {
+  const r = await (await fetch("/api/orders/" + order.order_no, { headers: H })).json();
+  if (r.data.status === "UNPAID") toast("尚未收到支付结果"); else onStatus(r.data);
+}
+async function cancelOrder() {
+  if (!confirm("确定取消该订单？")) return;
+  const r = await (await fetch(`/api/orders/${order.order_no}/cancel`, { method: "POST", headers: H })).json();
+  if (r.code) toast(r.msg);
+}
+async function simPay() { await fetch("/sim-wxpay/scan/" + order.order_no, { method: "POST" }); }
+loadMenu();
+</script>
+</body>
+</html>

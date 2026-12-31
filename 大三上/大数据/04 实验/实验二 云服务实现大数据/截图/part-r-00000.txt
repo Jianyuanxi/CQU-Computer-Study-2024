@@ -1,0 +1,8 @@
+Beijing	2
+China	2
+I	2
+capital	1
+is	1
+love	2
+of	1
+the	1

@@ -1,0 +1,7 @@
+{
+  "layered-image":
+  {
+    "background" : "$media:lighttrail_background",
+    "foreground" : "$media:lighttrail_foreground"
+  }
+}

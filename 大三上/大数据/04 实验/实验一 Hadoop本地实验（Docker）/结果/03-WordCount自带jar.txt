@@ -1,0 +1,310 @@
+
+==================== 3.1 指南测试数据 ====================
+
+$ hdfs dfs -rm -r -f /input/wordcount /output/wordcount
+Deleted /input/wordcount
+Deleted /output/wordcount
+
+$ hdfs dfs -mkdir -p /input/wordcount
+
+$ hdfs dfs -put /shared/data/test.txt /input/wordcount/
+
+$ hdfs dfs -cat /input/wordcount/test.txt
+hello world hello hadoop
+hadoop mapreduce word count
+hello mapreduce
+
+$ yarn jar /opt/hadoop/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar wordcount /input/wordcount /output/wordcount
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:03:02,737 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+2026-10-17 12:03:02,950 INFO mapreduce.JobSubmissionFiles: Permissions on staging directory /tmp/hadoop-yarn/staging/root/.staging are incorrect: rwxrwxrwt. Fixing permissions to correct value rwx------
+2026-10-17 12:03:03,030 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /tmp/hadoop-yarn/staging/root/.staging/job_1792238301307_0001
+2026-10-17 12:03:03,207 INFO input.FileInputFormat: Total input files to process : 1
+2026-10-17 12:03:04,059 INFO mapreduce.JobSubmitter: number of splits:1
+2026-10-17 12:03:04,549 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1792238301307_0001
+2026-10-17 12:03:04,550 INFO mapreduce.JobSubmitter: Executing with tokens: []
+2026-10-17 12:03:04,670 INFO conf.Configuration: resource-types.xml not found
+2026-10-17 12:03:04,672 INFO resource.ResourceUtils: Unable to find 'resource-types.xml'.
+2026-10-17 12:03:05,048 INFO impl.YarnClientImpl: Submitted application application_1792238301307_0001
+2026-10-17 12:03:05,081 INFO mapreduce.Job: The url to track the job: http://hadoop:8088/proxy/application_1792238301307_0001/
+2026-10-17 12:03:05,082 INFO mapreduce.Job: Running job: job_1792238301307_0001
+2026-10-17 12:03:11,142 INFO mapreduce.Job: Job job_1792238301307_0001 running in uber mode : false
+2026-10-17 12:03:11,143 INFO mapreduce.Job:  map 0% reduce 0%
+2026-10-17 12:03:15,185 INFO mapreduce.Job:  map 100% reduce 0%
+2026-10-17 12:03:19,207 INFO mapreduce.Job:  map 100% reduce 100%
+2026-10-17 12:03:19,215 INFO mapreduce.Job: Job job_1792238301307_0001 completed successfully
+2026-10-17 12:03:19,286 INFO mapreduce.Job: Counters: 54
+	File System Counters
+		FILE: Number of bytes read=82
+		FILE: Number of bytes written=552599
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=180
+		HDFS: Number of bytes written=52
+		HDFS: Number of read operations=8
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=1
+		Launched reduce tasks=1
+		Rack-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=1462
+		Total time spent by all reduces in occupied slots (ms)=1495
+		Total time spent by all map tasks (ms)=1462
+		Total time spent by all reduce tasks (ms)=1495
+		Total vcore-milliseconds taken by all map tasks=1462
+		Total vcore-milliseconds taken by all reduce tasks=1495
+		Total megabyte-milliseconds taken by all map tasks=1497088
+		Total megabyte-milliseconds taken by all reduce tasks=1530880
+	Map-Reduce Framework
+		Map input records=3
+		Map output records=10
+		Map output bytes=109
+		Map output materialized bytes=82
+		Input split bytes=111
+		Combine input records=10
+		Combine output records=6
+		Reduce input groups=6
+		Reduce shuffle bytes=82
+		Reduce input records=6
+		Reduce output records=6
+		Spilled Records=12
+		Shuffled Maps =1
+		Failed Shuffles=0
+		Merged Map outputs=1
+		GC time elapsed (ms)=77
+		CPU time spent (ms)=590
+		Physical memory (bytes) snapshot=560836608
+		Virtual memory (bytes) snapshot=5205950464
+		Total committed heap usage (bytes)=587202560
+		Peak Map Physical memory (bytes)=267157504
+		Peak Map Virtual memory (bytes)=2598117376
+		Peak Reduce Physical memory (bytes)=293679104
+		Peak Reduce Virtual memory (bytes)=2607833088
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=69
+	File Output Format Counters 
+		Bytes Written=52
+
+$ hdfs dfs -ls /output/wordcount
+Found 2 items
+-rw-r--r--   1 root supergroup          0 2026-10-17 12:03 /output/wordcount/_SUCCESS
+-rw-r--r--   1 root supergroup         52 2026-10-17 12:03 /output/wordcount/part-r-00000
+
+$ hdfs dfs -cat /output/wordcount/part-r-00000
+count	1
+hadoop	2
+hello	3
+mapreduce	2
+word	1
+world	1
+
+==================== 3.2 课程实验二数据（myword01.txt + myword02.txt） ====================
+
+$ hdfs dfs -rm -r -f /input/myword /output/myword
+Deleted /input/myword
+Deleted /output/myword
+
+$ hdfs dfs -mkdir -p /input/myword
+
+$ hdfs dfs -put /shared/data/myword01.txt /shared/data/myword02.txt /input/myword/
+
+$ yarn jar /opt/hadoop/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar wordcount /input/myword /output/myword
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:03:27,174 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+2026-10-17 12:03:27,424 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /tmp/hadoop-yarn/staging/root/.staging/job_1792238301307_0002
+2026-10-17 12:03:28,031 INFO input.FileInputFormat: Total input files to process : 2
+2026-10-17 12:03:28,481 INFO mapreduce.JobSubmitter: number of splits:2
+2026-10-17 12:03:28,959 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1792238301307_0002
+2026-10-17 12:03:28,961 INFO mapreduce.JobSubmitter: Executing with tokens: []
+2026-10-17 12:03:29,075 INFO conf.Configuration: resource-types.xml not found
+2026-10-17 12:03:29,076 INFO resource.ResourceUtils: Unable to find 'resource-types.xml'.
+2026-10-17 12:03:29,116 INFO impl.YarnClientImpl: Submitted application application_1792238301307_0002
+2026-10-17 12:03:29,143 INFO mapreduce.Job: The url to track the job: http://hadoop:8088/proxy/application_1792238301307_0002/
+2026-10-17 12:03:29,145 INFO mapreduce.Job: Running job: job_1792238301307_0002
+2026-10-17 12:03:33,190 INFO mapreduce.Job: Job job_1792238301307_0002 running in uber mode : false
+2026-10-17 12:03:33,192 INFO mapreduce.Job:  map 0% reduce 0%
+2026-10-17 12:03:38,238 INFO mapreduce.Job:  map 50% reduce 0%
+2026-10-17 12:03:39,243 INFO mapreduce.Job:  map 100% reduce 0%
+2026-10-17 12:03:42,255 INFO mapreduce.Job:  map 100% reduce 100%
+2026-10-17 12:03:42,262 INFO mapreduce.Job: Job job_1792238301307_0002 completed successfully
+2026-10-17 12:03:42,332 INFO mapreduce.Job: Counters: 54
+	File System Counters
+		FILE: Number of bytes read=119
+		FILE: Number of bytes written=828906
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=283
+		HDFS: Number of bytes written=55
+		HDFS: Number of read operations=11
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=2
+		Launched reduce tasks=1
+		Rack-local map tasks=2
+		Total time spent by all maps in occupied slots (ms)=2871
+		Total time spent by all reduces in occupied slots (ms)=1277
+		Total time spent by all map tasks (ms)=2871
+		Total time spent by all reduce tasks (ms)=1277
+		Total vcore-milliseconds taken by all map tasks=2871
+		Total vcore-milliseconds taken by all reduce tasks=1277
+		Total megabyte-milliseconds taken by all map tasks=2939904
+		Total megabyte-milliseconds taken by all reduce tasks=1307648
+	Map-Reduce Framework
+		Map input records=3
+		Map output records=12
+		Map output bytes=108
+		Map output materialized bytes=125
+		Input split bytes=224
+		Combine input records=12
+		Combine output records=10
+		Reduce input groups=8
+		Reduce shuffle bytes=125
+		Reduce input records=10
+		Reduce output records=8
+		Spilled Records=20
+		Shuffled Maps =2
+		Failed Shuffles=0
+		Merged Map outputs=2
+		GC time elapsed (ms)=99
+		CPU time spent (ms)=900
+		Physical memory (bytes) snapshot=993411072
+		Virtual memory (bytes) snapshot=7810875392
+		Total committed heap usage (bytes)=998768640
+		Peak Map Physical memory (bytes)=367509504
+		Peak Map Virtual memory (bytes)=2601979904
+		Peak Reduce Physical memory (bytes)=260157440
+		Peak Reduce Virtual memory (bytes)=2609664000
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=59
+	File Output Format Counters 
+		Bytes Written=55
+
+$ hdfs dfs -cat /output/myword/part-r-00000
+Beijing	2
+China	2
+I	2
+capital	1
+is	1
+love	2
+of	1
+the	1
+
+==================== 3.3 课程实验一数据（playerinfo.txt，逗号分隔） ====================
+
+$ hdfs dfs -rm -r -f /input/player /output/player-jar
+Deleted /input/player
+Deleted /output/player-jar
+
+$ hdfs dfs -mkdir -p /input/player
+
+$ hdfs dfs -put /shared/data/playerinfo.txt /input/player/
+
+$ yarn jar /opt/hadoop/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar wordcount /input/player /output/player-jar
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:03:48,527 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+2026-10-17 12:03:48,777 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /tmp/hadoop-yarn/staging/root/.staging/job_1792238301307_0003
+2026-10-17 12:03:48,950 INFO input.FileInputFormat: Total input files to process : 1
+2026-10-17 12:03:49,397 INFO mapreduce.JobSubmitter: number of splits:1
+2026-10-17 12:03:49,475 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1792238301307_0003
+2026-10-17 12:03:49,476 INFO mapreduce.JobSubmitter: Executing with tokens: []
+2026-10-17 12:03:49,599 INFO conf.Configuration: resource-types.xml not found
+2026-10-17 12:03:49,600 INFO resource.ResourceUtils: Unable to find 'resource-types.xml'.
+2026-10-17 12:03:49,638 INFO impl.YarnClientImpl: Submitted application application_1792238301307_0003
+2026-10-17 12:03:49,666 INFO mapreduce.Job: The url to track the job: http://hadoop:8088/proxy/application_1792238301307_0003/
+2026-10-17 12:03:49,668 INFO mapreduce.Job: Running job: job_1792238301307_0003
+2026-10-17 12:03:54,719 INFO mapreduce.Job: Job job_1792238301307_0003 running in uber mode : false
+2026-10-17 12:03:54,720 INFO mapreduce.Job:  map 0% reduce 0%
+2026-10-17 12:03:58,758 INFO mapreduce.Job:  map 100% reduce 0%
+2026-10-17 12:04:02,774 INFO mapreduce.Job:  map 100% reduce 100%
+2026-10-17 12:04:02,782 INFO mapreduce.Job: Job job_1792238301307_0003 completed successfully
+2026-10-17 12:04:02,843 INFO mapreduce.Job: Counters: 54
+	File System Counters
+		FILE: Number of bytes read=151
+		FILE: Number of bytes written=552733
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=232
+		HDFS: Number of bytes written=125
+		HDFS: Number of read operations=8
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=1
+		Launched reduce tasks=1
+		Rack-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=1345
+		Total time spent by all reduces in occupied slots (ms)=1318
+		Total time spent by all map tasks (ms)=1345
+		Total time spent by all reduce tasks (ms)=1318
+		Total vcore-milliseconds taken by all map tasks=1345
+		Total vcore-milliseconds taken by all reduce tasks=1318
+		Total megabyte-milliseconds taken by all map tasks=1377280
+		Total megabyte-milliseconds taken by all reduce tasks=1349632
+	Map-Reduce Framework
+		Map input records=5
+		Map output records=5
+		Map output bytes=135
+		Map output materialized bytes=151
+		Input split bytes=114
+		Combine input records=5
+		Combine output records=5
+		Reduce input groups=5
+		Reduce shuffle bytes=151
+		Reduce input records=5
+		Reduce output records=5
+		Spilled Records=10
+		Shuffled Maps =1
+		Failed Shuffles=0
+		Merged Map outputs=1
+		GC time elapsed (ms)=70
+		CPU time spent (ms)=600
+		Physical memory (bytes) snapshot=633827328
+		Virtual memory (bytes) snapshot=5208821760
+		Total committed heap usage (bytes)=630718464
+		Peak Map Physical memory (bytes)=369577984
+		Peak Map Virtual memory (bytes)=2599649280
+		Peak Reduce Physical memory (bytes)=264249344
+		Peak Reduce Virtual memory (bytes)=2609172480
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=118
+	File Output Format Counters 
+		Bytes Written=125
+
+$ hdfs dfs -cat /output/player-jar/part-r-00000
+Alex,James,Lax,Genu	1
+Edith,Vera,Robertm,Genu	1
+Hale,Edith,Vera,Robert	1
+Kerry,Mary,Olivia,William	1
+Mary,Olivia,James,Lax	1
+
+说明：自带 wordcount 只按空白分词，整行“Alex,James,Lax,Genu”被当成一个词，
+      所以这里统计的是“相同行”出现次数，不是人名次数。实验 4 用 Streaming 自定义分隔符解决。

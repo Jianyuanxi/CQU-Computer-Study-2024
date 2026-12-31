@@ -1,0 +1,29 @@
+services:
+  hadoop:
+    build: .
+    image: hadoop-pseudo:3.3.6
+    container_name: hadoop
+    hostname: hadoop
+    # 用 tini 当 PID 1，回收被 kill 作业留下的僵尸进程（entrypoint 最后的 tail 不会回收）
+    init: true
+    # 端口只绑定到本机 127.0.0.1：Web 管理界面能提交作业、删 HDFS 文件，不应暴露给局域网
+    ports:
+      - "127.0.0.1:9870:9870"    # HDFS NameNode Web UI
+      - "127.0.0.1:9864:9864"    # DataNode（WebHDFS 读写数据）
+      - "127.0.0.1:8088:8088"    # YARN ResourceManager Web UI
+      - "127.0.0.1:9000:9000"    # HDFS RPC
+      - "127.0.0.1:8042:8042"    # NodeManager Web UI
+      - "127.0.0.1:10020:10020"  # JobHistory Server
+      - "127.0.0.1:19888:19888"  # JobHistory Web UI
+      - "127.0.0.1:8090:8090"    # 自建 Web 管理界面（Flask）
+    volumes:
+      - hadoop_namenode:/opt/hadoop/hdfs/namenode
+      - hadoop_datanode:/opt/hadoop/hdfs/datanode
+      - ./shared:/shared
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+volumes:
+  hadoop_namenode:
+  hadoop_datanode:

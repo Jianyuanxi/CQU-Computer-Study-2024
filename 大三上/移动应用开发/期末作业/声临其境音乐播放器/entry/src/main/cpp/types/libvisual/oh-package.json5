@@ -1,0 +1,6 @@
+{
+  "name": "libvisual.so",
+  "types": "./index.d.ts",
+  "version": "1.0.0",
+  "description": "律动可视化渲染"
+}

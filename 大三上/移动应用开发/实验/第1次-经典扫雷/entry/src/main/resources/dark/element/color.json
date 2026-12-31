@@ -1,0 +1,30 @@
+{
+  "color": [
+    { "name": "start_window_background", "value": "#0F1420" },
+    { "name": "bg_top", "value": "#1A2440" },
+    { "name": "bg_bottom", "value": "#0F1420" },
+    { "name": "card_bg", "value": "#1A2233" },
+    { "name": "card_soft", "value": "#222C40" },
+    { "name": "text_primary", "value": "#E8EDF7" },
+    { "name": "text_secondary", "value": "#9AA6BC" },
+    { "name": "primary", "value": "#5C8BFF" },
+    { "name": "primary_soft", "value": "#24345C" },
+    { "name": "cell_hidden", "value": "#3A4A6B" },
+    { "name": "cell_hidden_edge", "value": "#26324A" },
+    { "name": "cell_revealed", "value": "#141B2A" },
+    { "name": "cell_exploded", "value": "#C93A40" },
+    { "name": "board_bg", "value": "#202A3E" },
+    { "name": "success", "value": "#3DD68C" },
+    { "name": "danger", "value": "#FF6369" },
+    { "name": "warning", "value": "#FFB547" },
+    { "name": "divider", "value": "#2A3448" },
+    { "name": "num_1", "value": "#6E9BFF" },
+    { "name": "num_2", "value": "#4CD58A" },
+    { "name": "num_3", "value": "#FF6B70" },
+    { "name": "num_4", "value": "#A9A6FF" },
+    { "name": "num_5", "value": "#FF9E7A" },
+    { "name": "num_6", "value": "#45D1CF" },
+    { "name": "num_7", "value": "#E0E0E0" },
+    { "name": "num_8", "value": "#A0A0A0" }
+  ]
+}

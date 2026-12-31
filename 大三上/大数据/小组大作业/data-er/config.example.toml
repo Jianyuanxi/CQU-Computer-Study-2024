@@ -1,0 +1,12 @@
+# 复制成 config.toml 再填。config.toml 不要发给别人，也不要打进源码包。
+[llm]
+api_key = ""                              # DeepSeek 控制台里创建的 key
+base_url = "https://api.deepseek.com"     # 换别家只要是 OpenAI 格式即可
+model = "deepseek-flash"
+# 单价：元 / 百万 token，填空闲时段的价，只用于页面上算花费
+price_hit = 0.02                          # 输入，缓存命中
+price_in = 1.0                            # 输入，缓存未命中
+price_out = 4.0                           # 输出
+
+[replay]
+rate = 120                                # 每秒重放多少条订单明细

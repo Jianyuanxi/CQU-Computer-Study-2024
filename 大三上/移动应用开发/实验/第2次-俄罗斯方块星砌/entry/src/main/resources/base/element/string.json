@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "星砌：星空主题方块消除游戏"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "星砌主界面"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "星砌"
+    }
+  ]
+}

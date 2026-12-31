@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "晴笺天气"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "多城市天气预报"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "晴笺天气"
+    },
+    {
+      "name": "location_reason",
+      "value": "用于获取你所在城市的天气"
+    }
+  ]
+}

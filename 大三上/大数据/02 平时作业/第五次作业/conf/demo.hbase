@@ -1,0 +1,29 @@
+status
+version
+create_namespace 'school'
+create 'school:student', {NAME => 'info', VERSIONS => 3}, {NAME => 'score'}
+list
+describe 'school:student'
+put 'school:student', '20241001', 'info:name', 'Zhang San'
+put 'school:student', '20241001', 'info:age', '20'
+put 'school:student', '20241001', 'score:bigdata', '92'
+put 'school:student', '20241002', 'info:name', 'Li Si'
+put 'school:student', '20241002', 'info:age', '21'
+put 'school:student', '20241002', 'score:bigdata', '85'
+put 'school:student', '20241002', 'score:java', '78'
+put 'school:student', '20241003', 'info:name', 'Wang Wu'
+put 'school:student', '20241003', 'score:bigdata', '88'
+get 'school:student', '20241001'
+scan 'school:student'
+put 'school:student', '20241001', 'info:age', '21'
+get 'school:student', '20241001', {COLUMN => 'info:age', VERSIONS => 3}
+scan 'school:student', {COLUMNS => 'score:bigdata', STARTROW => '20241002'}
+count 'school:student'
+delete 'school:student', '20241002', 'score:java'
+deleteall 'school:student', '20241003'
+scan 'school:student'
+create 'school:tmp', 'cf'
+disable 'school:tmp'
+drop 'school:tmp'
+list
+exit

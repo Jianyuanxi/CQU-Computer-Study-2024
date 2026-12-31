@@ -1,0 +1,322 @@
+[
+  {
+    "version": "01-v1-state",
+    "checks": [
+      {
+        "step": "modify once",
+        "observed": {
+          "price-headphones": "¥299",
+          "stock-headphones": "库存 20",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥269 · 库存 19",
+          "change-count": "已修改 1 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 2 times",
+        "observed": {
+          "price-headphones": "¥299",
+          "stock-headphones": "库存 20",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥239 · 库存 18",
+          "change-count": "已修改 2 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 3 times",
+        "observed": {
+          "price-headphones": "¥299",
+          "stock-headphones": "库存 20",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥209 · 库存 17",
+          "change-count": "已修改 3 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 4 times",
+        "observed": {
+          "price-headphones": "¥299",
+          "stock-headphones": "库存 20",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥179 · 库存 16",
+          "change-count": "已修改 4 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 5 times",
+        "observed": {
+          "price-headphones": "¥299",
+          "stock-headphones": "库存 20",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥149 · 库存 15",
+          "change-count": "已修改 5 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "reset",
+        "observed": {
+          "price-headphones": "¥299",
+          "stock-headphones": "库存 20",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥299 · 库存 20",
+          "change-count": "等待操作"
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "version": "02-v1-objectlink",
+    "checks": [
+      {
+        "step": "modify once",
+        "observed": {
+          "price-headphones": "¥269",
+          "stock-headphones": "库存 19",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥269 · 库存 19",
+          "change-count": "已修改 1 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 2 times",
+        "observed": {
+          "price-headphones": "¥239",
+          "stock-headphones": "库存 18",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥239 · 库存 18",
+          "change-count": "已修改 2 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 3 times",
+        "observed": {
+          "price-headphones": "¥209",
+          "stock-headphones": "库存 17",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥209 · 库存 17",
+          "change-count": "已修改 3 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 4 times",
+        "observed": {
+          "price-headphones": "¥179",
+          "stock-headphones": "库存 16",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥179 · 库存 16",
+          "change-count": "已修改 4 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 5 times",
+        "observed": {
+          "price-headphones": "¥149",
+          "stock-headphones": "库存 15",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥149 · 库存 15",
+          "change-count": "已修改 5 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "reset",
+        "observed": {
+          "price-headphones": "¥299",
+          "stock-headphones": "库存 20",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥299 · 库存 20",
+          "change-count": "等待操作"
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "version": "03-v2-trace",
+    "checks": [
+      {
+        "step": "modify once",
+        "observed": {
+          "price-headphones": "¥269",
+          "stock-headphones": "库存 19",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥269 · 库存 19",
+          "change-count": "已修改 1 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 2 times",
+        "observed": {
+          "price-headphones": "¥239",
+          "stock-headphones": "库存 18",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥239 · 库存 18",
+          "change-count": "已修改 2 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 3 times",
+        "observed": {
+          "price-headphones": "¥209",
+          "stock-headphones": "库存 17",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥209 · 库存 17",
+          "change-count": "已修改 3 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 4 times",
+        "observed": {
+          "price-headphones": "¥179",
+          "stock-headphones": "库存 16",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥179 · 库存 16",
+          "change-count": "已修改 4 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 5 times",
+        "observed": {
+          "price-headphones": "¥149",
+          "stock-headphones": "库存 15",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥149 · 库存 15",
+          "change-count": "已修改 5 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "reset",
+        "observed": {
+          "price-headphones": "¥299",
+          "stock-headphones": "库存 20",
+          "price-speaker": "¥199",
+          "stock-speaker": "库存 35",
+          "actual-data": "¥299 · 库存 20",
+          "change-count": "等待操作"
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "version": "04-compare",
+    "checks": [
+      {
+        "step": "modify 1 times",
+        "observed": {
+          "price-a": "¥299",
+          "stock-a": "库存 20",
+          "price-b": "¥269",
+          "stock-b": "库存 19",
+          "price-c": "¥269",
+          "stock-c": "库存 19",
+          "actual-data": "三版都是 ¥269 · 库存 19",
+          "change-count": "已修改 1 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 2 times",
+        "observed": {
+          "price-a": "¥299",
+          "stock-a": "库存 20",
+          "price-b": "¥239",
+          "stock-b": "库存 18",
+          "price-c": "¥239",
+          "stock-c": "库存 18",
+          "actual-data": "三版都是 ¥239 · 库存 18",
+          "change-count": "已修改 2 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 3 times",
+        "observed": {
+          "price-a": "¥299",
+          "stock-a": "库存 20",
+          "price-b": "¥209",
+          "stock-b": "库存 17",
+          "price-c": "¥209",
+          "stock-c": "库存 17",
+          "actual-data": "三版都是 ¥209 · 库存 17",
+          "change-count": "已修改 3 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 4 times",
+        "observed": {
+          "price-a": "¥299",
+          "stock-a": "库存 20",
+          "price-b": "¥179",
+          "stock-b": "库存 16",
+          "price-c": "¥179",
+          "stock-c": "库存 16",
+          "actual-data": "三版都是 ¥179 · 库存 16",
+          "change-count": "已修改 4 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "modify 5 times",
+        "observed": {
+          "price-a": "¥299",
+          "stock-a": "库存 20",
+          "price-b": "¥149",
+          "stock-b": "库存 15",
+          "price-c": "¥149",
+          "stock-c": "库存 15",
+          "actual-data": "三版都是 ¥149 · 库存 15",
+          "change-count": "已修改 5 次"
+        },
+        "passed": true
+      },
+      {
+        "step": "reset",
+        "observed": {
+          "price-a": "¥299",
+          "stock-a": "库存 20",
+          "price-b": "¥299",
+          "stock-b": "库存 20",
+          "price-c": "¥299",
+          "stock-c": "库存 20",
+          "actual-data": "三版都是 ¥299 · 库存 20",
+          "change-count": "等待操作"
+        },
+        "passed": true
+      }
+    ]
+  }
+]

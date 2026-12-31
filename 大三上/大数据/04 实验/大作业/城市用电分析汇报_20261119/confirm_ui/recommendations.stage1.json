@@ -1,0 +1,20 @@
+{
+  "stage": "stage1",
+  "lang": "zh",
+  "primary_language": "zh-CN",
+  "recommend": { "canvas": "ppt169" },
+  "audience": { "value": "大数据课程任课老师和同班同学" },
+  "communication_intent": { "value": "汇报大数据场景综合作业（城市用电分析）的完成过程与结果：用华为云 OBS、MRS（HDFS + Hive）、RDS、DataArts 搭起离线分析流程，按评分项逐项展示成果" },
+  "audience_outcome": { "value": "老师能对照评分要求看到每一项都已完成并有截图证据，同学能看懂一条离线分析链路从数据上云到结果入库的全过程" },
+  "core_message": { "value": "在华为云上完成了“OBS 存数据 → MRS 上 Hive 分析 → DataArts 迁移到 RDS”的完整离线分析流程，得出工业用电占约七成、用电高峰在 11～17 时等结论" },
+  "delivery_context": { "value": "课堂现场汇报，有主讲人讲解，约 8～10 分钟" },
+  "artifact_afterlife": { "value": "作为课程作业材料提交，老师课后可能翻看截图核对评分项" },
+  "content_divergence": { "value": "" },
+  "template_options": {
+    "schema_version": 1,
+    "phase": "template",
+    "lang": "zh",
+    "explicit_workspace_roots": [],
+    "default_mode": "free_design"
+  }
+}

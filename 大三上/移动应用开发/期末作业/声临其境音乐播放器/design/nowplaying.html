@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>声临其境 · 正在播放 demo v5</title>
+<style>
+  :root {
+    --ink: #0b0a0f;
+    --sand: #ead7ae;
+    --accent: #e3a35c;
+    --text: #f3ece0;
+    --text-2: rgba(243, 236, 224, .66);
+    --text-3: rgba(243, 236, 224, .5);
+    --font: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  ::selection { background: rgba(227, 163, 92, .35); color: var(--text); }
+  body { font-family: var(--font); background: #050507; color: var(--text); display: flex; align-items: center; justify-content: center; gap: 48px; min-height: 100vh; padding: 24px; }
+  .phone { position: relative; width: 390px; height: 844px; flex: none; border-radius: 48px; overflow: hidden; background: var(--ink);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 10px #1b1a1f, 0 0 0 11px #2c2b31; }
+  canvas#fx { position: absolute; left: 0; top: 0; width: 390px; height: 844px; }
+  .fade { position: absolute; left: 0; right: 0; top: 380px; height: 200px; background: linear-gradient(transparent, var(--ink) 80%); pointer-events: none; transition: top .7s cubic-bezier(.16,1,.3,1); }
+  .fade::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 900px; background: var(--ink); }
+  .flash { position: absolute; left: 0; top: 0; width: 390px; height: 844px; pointer-events: none; opacity: 0;
+    background: radial-gradient(60% 45% at 50% 42%, rgba(234,215,174,.22), transparent 70%); }
+  .ui { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .status { height: 44px; padding: 14px 30px 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bat { width: 24px; height: 12px; border: 1.5px solid var(--text-2); border-radius: 3px; padding: 1.5px; display: inline-block; }
+  .bat i { display: block; height: 100%; width: 80%; background: var(--text); border-radius: 1px; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 6px 18px 0; height: 52px; }
+  .top .src { text-align: center; font-size: 12px; color: var(--text-3); line-height: 1.5; }
+  .top .src b { display: block; color: var(--text-2); font-weight: 500; font-size: 13px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; background: none; border: 0; color: var(--text); cursor: pointer; transition: background .2s; }
+  .icon-btn:hover { background: rgba(255,255,255,.07); }
+  .icon-btn:focus-visible, .play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .spacer { flex: 1; }
+  .meta { display: flex; align-items: center; padding: 0 26px; gap: 12px; }
+  .meta .t { flex: 1; min-width: 0; }
+  .meta h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+  .meta p { margin-top: 4px; font-size: 14px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fav.on { color: var(--accent); } .fav.on svg { fill: var(--accent); }
+  .lyrics { position: relative; height: 96px; margin: 12px 26px 0; overflow: hidden; cursor: pointer; mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+  .lyrics ul { list-style: none; transition: transform .6s cubic-bezier(.16,1,.3,1); }
+  .lyrics li { height: 32px; line-height: 32px; font-size: 15px; color: var(--text-3); transition: color .4s, font-size .4s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lyrics li.cur { color: var(--sand); font-size: 17px; font-weight: 600; }
+  .lyrics li.none { height: 96px; line-height: 96px; text-align: center; color: var(--text-3); font-size: 14px; }
+  .phone.imm .lyrics li.none { height: 32px; line-height: 32px; opacity: 1; text-align: left; }
+  .bar { padding: 12px 26px 0; }
+  .track { position: relative; height: 18px; cursor: pointer; }
+  .track .rail { position: absolute; left: 0; right: 0; top: 8px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); }
+  .track .fill { position: absolute; left: 0; top: 8px; height: 3px; border-radius: 2px; background: var(--accent); width: 0; }
+  .track .knob { position: absolute; top: 3px; width: 13px; height: 13px; border-radius: 50%; background: var(--text); transform: translateX(-50%); left: 0; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .times { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .ctrl { display: flex; align-items: center; justify-content: space-between; padding: 10px 22px 0; }
+  svg.f { width: 30px; height: 30px; fill: currentColor; }
+  .skip { width: 52px; height: 52px; border-radius: 26px; }
+  .skip:active, .side:active { transform: scale(.9); }
+  /* 播放键：主题色渐变 + 左上高光 + 同色辉光，播放时外圈有一道慢慢呼吸的光环 */
+  .play { position: relative; width: 70px; height: 70px; border-radius: 35px; border: 0; cursor: pointer; display: grid; place-items: center; color: #0d0c11;
+    background: radial-gradient(circle at 32% 24%, rgba(255,255,255,.42), transparent 52%), linear-gradient(155deg, var(--accent), var(--accent-d));
+    box-shadow: 0 10px 30px var(--accent-a), inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 6px rgba(0,0,0,.18); transition: transform .15s, background .8s, box-shadow .8s; }
+  .play::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 1.5px solid var(--accent); opacity: 0; pointer-events: none; }
+  .play.on::after { animation: halo 2.4s ease-in-out infinite; }
+  @keyframes halo { 0%, 100% { opacity: .1; transform: scale(.96); } 50% { opacity: .45; transform: scale(1.04); } }
+  .play:active { transform: scale(.93); }
+  .play svg.f { width: 30px; height: 30px; }
+  .side { position: relative; color: var(--text-2); } .side.on { color: var(--accent); }
+  .side .badge { position: absolute; right: 6px; top: 6px; font: 700 9px/1 var(--font); color: var(--accent); }
+  .foot { height: 46px; flex: none; transition: height .6s cubic-bezier(.16,1,.3,1); }
+  /* 「更多」底部面板 */
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 10px 18px 26px; border-radius: 30px; background: rgba(24,23,30,.86); border: 1px solid rgba(255,255,255,.07);
+    backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); transform: translateY(110%); transition: transform .45s cubic-bezier(.16,1,.3,1); }
+  .sheet.open { transform: none; }
+  .grab { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); margin: 0 auto 8px; }
+  .sheet h2 { font-size: 13px; font-weight: 500; color: var(--text-3); margin: 14px 4px 10px; }
+  .vis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .vis button { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; color: var(--text-2); font: 500 12px var(--font); cursor: pointer; }
+  .vis i { width: 54px; height: 54px; border-radius: 16px; border: 1.5px solid transparent; background: rgba(255,255,255,.05); display: grid; place-items: center; transition: border-color .2s, background .2s; }
+  .vis svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .vis button.on { color: var(--text); } .vis button.on i { border-color: var(--accent); background: var(--accent-a); color: var(--accent); }
+  .seg { display: flex; padding: 3px; border-radius: 14px; background: rgba(255,255,255,.06); }
+  .seg button { flex: 1; height: 34px; border: 0; border-radius: 11px; background: none; color: var(--text-2); font: 500 14px var(--font); cursor: pointer; transition: background .2s, color .2s; }
+  .seg button.on { background: rgba(255,255,255,.12); color: var(--text); }
+  .seg small { font-size: 11px; color: var(--text-3); margin-left: 4px; }
+  .rows { margin-top: 16px; border-radius: 18px; background: rgba(255,255,255,.04); overflow: hidden; }
+  .row { width: 100%; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border: 0; background: none; color: var(--text); font: 15px var(--font); cursor: pointer; text-align: left; }
+  .row + .row { border-top: 1px solid rgba(255,255,255,.06); }
+  .row:active { background: rgba(255,255,255,.06); }
+  .row span { flex: 1; } .row em { font-style: normal; font-size: 13px; color: var(--text-3); }
+  .row svg.i { width: 20px; height: 20px; color: var(--text-2); } .row .chev { width: 16px; height: 16px; }
+  .toast { position: absolute; left: 50%; bottom: 118px; transform: translate(-50%, 8px); padding: 9px 16px; border-radius: 18px; background: rgba(20,19,25,.88); border: 1px solid rgba(255,255,255,.08);
+    color: var(--text); font-size: 13px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; backdrop-filter: blur(12px); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* 沉浸视图：播放时画面铺满，信息和播控缩小沉到底部 */
+  .meta h1, .meta p, .ctrl, .ctrl .icon-btn, .ctrl svg.i, .ctrl svg.f, .lyrics, .bar, .top { transition: all .6s cubic-bezier(.16,1,.3,1); }
+  .phone.imm .fade { top: 640px; }
+  .phone.imm .top { opacity: .5; }
+  .phone.imm .meta h1 { font-size: 18px; }
+  .phone.imm .meta p { font-size: 12px; margin-top: 2px; }
+  .phone.imm .meta .fav { width: 32px; height: 32px; }
+  .phone.imm .lyrics { height: 32px; margin-top: 4px; mask-image: none; }
+  .phone.imm .lyrics li:not(.cur) { opacity: 0; }
+  .phone.imm .bar { padding-top: 4px; }
+  .phone.imm .ctrl { padding: 2px 46px 0; }
+  .phone.imm .ctrl .icon-btn { width: 34px; height: 34px; }
+  .phone.imm .ctrl svg.i { width: 18px; height: 18px; }
+  .phone.imm .play { width: 48px; height: 48px; }
+  .phone.imm .play svg.f { width: 21px; height: 21px; }
+  .phone.imm .skip { width: 38px; height: 38px; }
+  .phone.imm .skip svg.f { width: 21px; height: 21px; }
+  .phone.imm .foot { height: 26px; }
+  .spacer { cursor: pointer; }
+  .home { position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: rgba(243,236,224,.55); }
+  .full { position: absolute; inset: 0; background: rgba(11,10,15,.8); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); opacity: 0; pointer-events: none; transition: opacity .35s; padding: 110px 30px 120px; overflow: hidden; }
+  .full.open { opacity: 1; pointer-events: auto; }
+  .full ul { list-style: none; transition: transform .6s cubic-bezier(.16,1,.3,1); }
+  .full li { font-size: 20px; line-height: 52px; color: var(--text-3); font-weight: 600; transition: color .4s; cursor: pointer; }
+  .full li.cur { color: var(--sand); }
+  .full .close { position: absolute; top: 56px; right: 18px; }
+  .notes { width: 330px; color: #b9b2a6; font-size: 14px; line-height: 1.8; }
+  .notes h2 { color: var(--text); font-size: 18px; margin-bottom: 10px; }
+  .notes ol { padding-left: 18px; } .notes li { margin-bottom: 6px; }
+  .notes label.pick { display: inline-flex; margin-top: 14px; height: 38px; padding: 0 16px; align-items: center; border-radius: 19px; background: var(--sand); color: var(--ink); font-weight: 600; cursor: pointer; }
+  .notes input { display: none; }
+  .notes .busy { margin-top: 10px; font-size: 13px; color: var(--accent); min-height: 20px; }
+  @media (max-width: 820px) { .notes { display: none; } body { padding: 0; } }
+  @media (prefers-reduced-motion: reduce) { .lyrics ul, .full ul { transition: none; } }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <canvas id="fx" width="780" height="1688" aria-label="封面化作粒子，随鼓点起伏"></canvas>
+  <div class="flash" id="flash"></div>
+  <div class="fade"></div>
+  <div class="ui">
+    <div class="status"><span>20:16</span><span><span class="bat"><i></i></span></span></div>
+    <div class="top">
+      <button class="icon-btn" aria-label="收起"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="src">正在播放<b id="src">本地 · 示例曲目</b></div>
+      <button class="icon-btn" aria-label="更多"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+    </div>
+    <div class="spacer"></div>
+    <div class="meta">
+      <div class="t"><h1 id="title">沙上回声</h1><p id="artist">声临其境 示例 · 合成器演奏</p></div>
+      <button class="icon-btn fav" id="fav" aria-label="收藏"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+    </div>
+    <div class="lyrics" id="lyrics" title="点按展开全部歌词"><ul id="lyr"></ul></div>
+    <div class="bar">
+      <div class="track" id="track"><div class="rail"></div><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
+      <div class="times"><span id="cur">0:00</span><span id="dur">1:20</span></div>
+    </div>
+    <div class="ctrl">
+      <button class="icon-btn side" id="mode" aria-label="列表循环"><svg class="i" id="modeIcon" viewBox="0 0 24 24"></svg></button>
+      <button class="icon-btn skip" aria-label="上一首"><svg class="f" viewBox="0 0 24 24"><rect x="4.6" y="6" width="2.4" height="12" rx="1.2"/><path d="M19.4 7.1v9.8a1 1 0 0 1-1.56.83l-7.3-4.9a1 1 0 0 1 0-1.66l7.3-4.9a1 1 0 0 1 1.56.83z"/></svg></button>
+      <button class="play" id="play" aria-label="播放"><svg class="f" id="playIcon" viewBox="0 0 24 24"><path d="M8 6.1v11.8a1.1 1.1 0 0 0 1.68.93l9.3-5.9a1.1 1.1 0 0 0 0-1.86l-9.3-5.9A1.1 1.1 0 0 0 8 6.1z"/></svg></button>
+      <button class="icon-btn skip" aria-label="下一首"><svg class="f" viewBox="0 0 24 24"><rect x="17" y="6" width="2.4" height="12" rx="1.2"/><path d="M4.6 7.1v9.8a1 1 0 0 0 1.56.83l7.3-4.9a1 1 0 0 0 0-1.66l-7.3-4.9a1 1 0 0 0-1.56.83z"/></svg></button>
+      <button class="icon-btn side" aria-label="播放列表"><svg class="i" viewBox="0 0 24 24"><path d="M4 6.5h13M4 12h13M4 17.5h8"/><path d="M16 15.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"/></svg></button>
+    </div>
+    <div class="foot"></div>
+  </div>
+  <!-- 「更多」面板：视觉、律动、歌词、联网补全都收在这里，播放界面上不常驻 -->
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="更多设置">
+    <div class="grab"></div>
+    <h2>视觉效果</h2>
+    <div class="vis" id="vis"></div>
+    <h2>律动强度</h2>
+    <div class="seg" id="seg"></div>
+    <div class="rows">
+      <button class="row" id="lyricBtn"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M5 12h9M5 17h11"/></svg><span>全屏歌词</span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="row" id="infoBtn"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>联网补全封面和歌词</span><em>iTunes · LRCLIB</em></button>
+      <button class="row"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M9.5 3h5"/></svg><span>定时关闭</span><em>未开启</em></button>
+    </div>
+  </div>
+  <div class="full" id="full">
+    <button class="icon-btn close" id="closeFull" aria-label="收起歌词"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <ul id="fullLyr"></ul>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="home"></div>
+</div>
+
+<div class="notes">
+  <h2>正在播放 · demo v5（3D）</h2>
+  <ol>
+    <li><b>音域回响</b>：一万六千多根细小方柱铺成的地面，柱身是暗的，只有抬起来的柱顶和顶边发光，加泛光和细颗粒，远看是一片光点；超低音顶起中心、中音像河一样流过、高音在外圈零星冒尖，鼓点激起涟漪，亮的声音激起白色细涟漪，强拍偶尔有流星砸下来；空中有漂浮的小方块和封面颜色的粒子云。另有丝绸、隧道、星球、黑胶，点右上角「⋯」打开面板切换。</li>
+    <li>场景一直缓慢自转；在画面上拖动可以轻推转向（拖满一屏宽约 45°），滚轮或双指缩放，双击回正。</li>
+    <li>主题色按封面里面积最大、最鲜艳的那片颜色自动选，播放键、进度条、歌词和画面一起换色；封面看得清就把封面像素铺进粒子，太暗就用主题纯色。</li>
+    <li>导入本地歌会读内嵌封面；缺封面、缺歌词时自动联网补（iTunes 查专辑/年份/封面，LRCLIB 查带时间轴的歌词），也可在右上角「⋯」面板里手动查。</li>
+    <li>不再每个鼓点都震：先推算出歌的拍速和小节，只在<b>每小节的重拍</b>、明显比周围响的<b>重音</b>、和<b>段落爆发</b>（副歌进来那一下）冲击，和人跟着点头的位置一致。</li>
+    <li>「律动 稀 / 中 / 密」：稀 = 每小节一下，中 = 半小节一下，密 = 每拍一下。</li>
+    <li>冲击之外只有低音带来的慢呼吸；副歌在约 48 秒处，会有一次大爆发。</li>
+  </ol>
+  <label class="pick">换一首本地歌试试<input type="file" id="file" accept="audio/*"></label>
+  <div class="busy" id="busy"></div>
+</div>
+
+<script>
+// ================= 示例歌词（原创） =================
+const LRC = [[0,'指尖落下第一粒沙'],[5,'在寂静的铜板上安家'],[10,'低音推开夜的门'],[15,'你说听见了光的回声'],
+  [20,'一圈一圈 声音画出纹理'],[25,'像潮水记得月亮的引力'],[30,'我把心跳调成节拍'],[35,'让每一粒沙找到它的位置'],
+  [40,'向左一点 再慢一点'],[45,'旋律在掌心里搁浅'],[50,'当鼓点落在第四拍'],[55,'整片沙海都站了起来'],
+  [60,'声临其境 不必言语'],[65,'振动会替我说出想你'],[70,'等最后一个音散去'],[75,'沙粒停在你的名字里']];
+const DEMO_DUR = 80;
+
+// ================= 音频 =================
+let ctx, analyser, master, playing = false, startAt = 0, offset = 0, schedTimer = null, nextNote = 0, step = 0;
+let mediaEl = null, mode = 'synth', lyrics = LRC;
+let rawBeats = [], rawDur = DEMO_DUR;   // 原始鼓点（所有底鼓/军鼓）
+let beats = [], beatCursor = 0;         // 筛选后「人能感觉到的拍子」：{t, s, drop}
+const freq = new Uint8Array(1024);
+function ensureCtx() {
+  if (ctx) return;
+  ctx = new AudioContext();
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = .5;
+  master = ctx.createGain(); master.gain.value = .55; master.connect(analyser); analyser.connect(ctx.destination);
+}
+const BPM = 100, SPB = 60 / BPM / 4;
+const CHORDS = [[57,60,64],[53,57,60],[48,52,55],[55,59,62]];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+let noiseBuf;
+function noise() { if (noiseBuf) return noiseBuf; noiseBuf = ctx.createBuffer(1, ctx.sampleRate * .4, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return noiseBuf; }
+function kick(t, v) { const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + .13);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .42); o.connect(g).connect(master); o.start(t); o.stop(t + .45); }
+function snare(t, v) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noise(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = .7;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + .22);
+  const o = ctx.createOscillator(), g2 = ctx.createGain(); o.frequency.value = 190; g2.gain.setValueAtTime(v * .6, t); g2.gain.exponentialRampToValueAtTime(.001, t + .1);
+  o.connect(g2).connect(master); o.start(t); o.stop(t + .12); }
+function hat(t, v) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noise(); f.type = 'highpass'; f.frequency.value = 7500; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .05);
+  s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + .07); }
+function tone(t, m, len, type, v, cut) { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  o.type = type; o.frequency.value = mtof(m); f.type = 'lowpass'; f.frequency.value = cut;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(f).connect(g).connect(master); o.start(t); o.stop(t + len + .05); }
+// 结构：0-7 前奏 | 8-15 主歌 | 16-19 铺垫(军鼓加密) | 20-27 副歌(最猛) | 28+ 尾声
+// rec 不为空时只记录鼓点（用于提前生成节拍表），不发声
+function scheduleStep(i, t, rec) {
+  const bar = Math.floor(i / 16), s = i % 16, ch = CHORDS[bar % 4], songT = i * SPB;
+  const sec = bar < 8 ? 0 : bar < 16 ? 1 : bar < 20 ? 2 : bar < 28 ? 3 : 4;
+  const K = (v, str) => rec ? rec.push({ t: songT, tone: 'deep', s: str }) : kick(t, v);
+  const S = (v, str) => rec ? rec.push({ t: songT, tone: 'body', s: str }) : snare(t, v);
+  if (sec === 0 && (s === 0 || s === 8)) K(.9, s === 0 ? .75 : .6);
+  if (sec >= 1 && sec !== 2 && s % 4 === 0) K(sec === 3 ? 1 : .85, (s === 0 ? 1 : .8) * (sec === 3 ? 1 : .78));
+  if (sec === 3 && s === 14) K(.8, .55);
+  if (sec === 2 && s === 0) K(.9, .75);
+  if ((sec === 1 || sec === 3) && (s === 4 || s === 12)) S(sec === 3 ? .55 : .4, sec === 3 ? .8 : .55);
+  if (sec === 2) { const dense = bar >= 18 ? 1 : 2; if (s % (dense * 2) === 0 && s > 0) S(.25 + (bar - 16) * .08 + s * .01, .3 + (bar - 16) * .1); }
+  if (rec) return;
+  if (sec !== 2 && s % 2 === 1) hat(t, sec === 3 ? .22 : .12);
+  if (sec !== 2 && s % 4 === 2) tone(t, ch[0] - 24, .35, 'sawtooth', sec === 3 ? .34 : .26, sec === 3 ? 800 : 500);
+  if (sec === 2) tone(t, ch[0] - 24, SPB * .9, 'sawtooth', .18, 300 + (bar - 16) * 300 + s * 40);
+  if (s === 0) ch.forEach(m => tone(t, m, SPB * 15, 'triangle', .07, 2400));
+  if (sec >= 3 && s % 3 === 0) tone(t, ch[(s / 3) % 3] + 12, .25, 'square', .04, 3600);
+}
+function buildSynthBeats() {
+  rawBeats = []; for (let i = 0; i * SPB < DEMO_DUR; i++) scheduleStep(i, 0, rawBeats);
+  rawDur = DEMO_DUR; beats = feltBeats(rawBeats, rawDur);
+}
+
+// ================= 感知节拍筛选 =================
+// 1) 由底鼓间隔推算拍长 P；2) 找出每小节第一拍落在哪个相位；3) 给每个鼓点打分：
+//    强度 × 小节位置权重（重拍 1、第三拍 .6、其余 .38、不在拍上 .25）× 与前后 3 秒相比的重音程度；
+//    段落爆发（后 4 秒能量明显高于前 4 秒）额外加分；4) 按小节切窗，每窗只留得分最高的一下。
+const DENS = [['稀', 4], ['中', 2], ['密', 1]]; let densI = 1;
+let beatInfo = { P: .6, bpm: 100 };
+function median(a) { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }
+function feltBeats(raw, dur) {
+  const lows = raw.filter(b => b.tone === 'deep');
+  const strong = lows.filter(b => b.s >= median(lows.map(x => x.s)) * .8);
+  const gaps = []; for (let i = 1; i < strong.length; i++) { const g = strong[i].t - strong[i - 1].t; if (g > .25 && g < 2.4) gaps.push(g); }
+  let P = median(gaps) || .6; while (P < .42) P *= 2; while (P > 1.0) P /= 2;
+  // 用所有底鼓细化拍长：取落在网格附近的点做最小二乘不划算，这里直接按 0.5% 步长搜索得分最高的拍长
+  const t0 = (strong[0] || lows[0] || { t: 0 }).t;
+  let bestP = P, bestFit = -1;
+  for (let p = P * .96; p <= P * 1.04; p += P * .002) {
+    let fit = 0; for (const b of lows) { const r = (b.t - t0) / p, d = Math.abs(r - Math.round(r)) * p; if (d < .05) fit += b.s * (1 - d / .05); }
+    if (fit > bestFit) { bestFit = fit; bestP = p; }
+  }
+  P = bestP;
+  const posOf = t => { const idx = Math.round((t - t0) / P); return { idx, off: Math.abs(t - (t0 + idx * P)) }; };
+  const phaseScore = [0, 0, 0, 0];
+  for (const b of lows) { const { idx, off } = posOf(b.t); if (off < .07) phaseScore[((idx % 4) + 4) % 4] += b.s; }
+  const downK = phaseScore.indexOf(Math.max(...phaseScore));
+  // 段落能量：每个时刻前后 4 秒的鼓点强度和
+  // 段落爆发只看底鼓：后 4 秒比前 4 秒强 1.5 倍以上，且接近全曲最强的 4 秒
+  const win = 4, energyAt = (a, b) => lows.reduce((s, x) => s + (x.t >= a && x.t < b ? x.s : 0), 0);
+  let maxWin = 0; for (const b of lows) maxWin = Math.max(maxWin, energyAt(b.t, b.t + win));
+  const cands = raw.filter(b => b.tone === 'deep' || b.s > .5).map(b => {
+    const { idx, off } = posOf(b.t), pos = ((idx - downK) % 4 + 4) % 4;
+    const metric = off > .07 ? .25 : pos === 0 ? 1 : pos === 2 ? .6 : .38;
+    const near = raw.filter(x => Math.abs(x.t - b.t) < 3 && x.tone === b.tone).map(x => x.s);
+    const accent = Math.min(1.5, Math.max(.7, b.s / (median(near) || b.s)));
+    const before = energyAt(b.t - win, b.t), after = energyAt(b.t, b.t + win);
+    const drop = b.tone === 'deep' && after > before * 1.5 && after >= maxWin * .8 && pos === 0 && off < .07;
+    return { t: b.t, score: b.s * metric * accent * (b.tone === 'body' ? .8 : 1) + (drop ? 1 : 0), drop };
+  });
+  // 去重：同一时刻（军鼓和底鼓一起）只保留高分的
+  cands.sort((a, b) => a.t - b.t);
+  const winLen = P * DENS[densI][1], start = t0 + downK * P - winLen * .5;
+  const out = []; let dropUsedUntil = -1;
+  for (let w = Math.floor((0 - start) / winLen); start + w * winLen < dur; w++) {
+    const a = start + w * winLen, b = a + winLen;
+    let best = null; for (const c of cands) if (c.t >= a && c.t < b && (!best || c.score > best.score)) best = c;
+    if (best && best.score >= .3) {
+      const drop = best.drop && best.t > dropUsedUntil; if (drop) dropUsedUntil = best.t + 8; // 8 秒内只算一次爆发
+      out.push({ t: best.t, s: Math.min(1, best.score), drop });
+    }
+  }
+  beatInfo = { P, bpm: 60 / P };
+  return out;
+}
+
+function now() { if (mode === 'file') return mediaEl ? mediaEl.currentTime : 0; return playing ? ctx.currentTime - startAt : offset; }
+function duration() { return mode === 'file' ? (mediaEl && isFinite(mediaEl.duration) ? mediaEl.duration : 0) : DEMO_DUR; }
+function syncCursor() { const t = now(); beatCursor = 0; while (beatCursor < beats.length && beats[beatCursor].t < t - .02) beatCursor++; }
+function play() {
+  ensureCtx(); ctx.resume();
+  if (mode === 'file') { mediaEl.play(); playing = true; setIcon(); syncCursor(); return; }
+  startAt = ctx.currentTime - offset; step = Math.round(offset / SPB); nextNote = startAt + step * SPB;
+  schedTimer = setInterval(scheduler, 25); playing = true; setIcon(); syncCursor();
+}
+function scheduler() {
+  while (nextNote < ctx.currentTime + .15) {
+    if (nextNote - startAt >= DEMO_DUR) { stop(true); return; }
+    scheduleStep(step, nextNote, null); step++; nextNote += SPB;
+  }
+}
+function stop(ended) {
+  if (mode === 'file') { mediaEl.pause(); playing = false; setIcon(); return; }
+  offset = ended ? 0 : now(); clearInterval(schedTimer); playing = false; setIcon();
+}
+function seek(t) {
+  if (mode === 'file') { mediaEl.currentTime = t; syncCursor(); return; }
+  const was = playing; if (was) stop(); offset = t; if (was) play(); else { syncCursor(); renderLyrics(true); }
+}
+// 沉浸视图：播放时自动进入，点画面空白处手动切换
+const phone = document.getElementById('phone'); let immManual = null;
+function applyImm() { const on = immManual !== null ? immManual : playing; phone.classList.toggle('imm', on); renderLyrics(true); }
+function setIcon() {
+  immManual = null; setTimeout(applyImm, 0);
+  document.getElementById('playIcon').innerHTML = playing ? '<rect x="6.6" y="5.2" width="3.8" height="13.6" rx="1.3"/><rect x="13.6" y="5.2" width="3.8" height="13.6" rx="1.3"/>'
+    : '<path d="M8 6.1v11.8a1.1 1.1 0 0 0 1.68.93l9.3-5.9a1.1 1.1 0 0 0 0-1.86l-9.3-5.9A1.1 1.1 0 0 0 8 6.1z"/>';
+  document.getElementById('play').classList.toggle('on', playing);
+  document.getElementById('play').setAttribute('aria-label', playing ? '暂停' : '播放');
+}
+document.getElementById('play').onclick = () => playing ? stop() : play();
+buildSynthBeats();
+
+// ================= 本地歌：离线鼓点分析（与 App 里 C++ 一致）=================
+function analyzeRaw(buf) {
+  const sr = buf.sampleRate, n = buf.length, ch0 = buf.getChannelData(0), ch1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : ch0;
+  const hop = Math.round(sr * .01), frames = Math.floor(n / hop);
+  const eL = new Float32Array(frames), eM = new Float32Array(frames);
+  const a = fc => 1 - Math.exp(-2 * Math.PI * fc / sr);
+  const aL = a(150), aM1 = a(2500), aM2 = a(250);
+  let l = 0, m1 = 0, m2 = 0;
+  for (let f = 0; f < frames; f++) {
+    let sl = 0, sm = 0;
+    for (let k = f * hop, e = k + hop; k < e; k++) {
+      const x = (ch0[k] + ch1[k]) * .5; l += aL * (x - l); m1 += aM1 * (x - m1); m2 += aM2 * (x - m2);
+      const mid = m1 - m2; sl += l * l; sm += mid * mid;
+    }
+    eL[f] = Math.sqrt(sl / hop); eM[f] = Math.sqrt(sm / hop);
+  }
+  const out = [];
+  const pick = (e, tone, gapSec, k) => {
+    const on = new Float32Array(frames); for (let f = 1; f < frames; f++) on[f] = Math.max(0, e[f] - e[f - 1]);
+    const sorted = Array.from(on).filter(v => v > 0).sort((x, y) => x - y), p95 = sorted[Math.floor(sorted.length * .95)] || 1;
+    const W = 50, gap = Math.round(gapSec * 100); let last = -gap, sum = 0, sum2 = 0;
+    for (let f = 1; f < frames - 1; f++) {
+      const add = on[f]; sum += add; sum2 += add * add; if (f >= W) { const r = on[f - W]; sum -= r; sum2 -= r * r; }
+      const cnt = Math.min(f, W), mean = sum / cnt, sd = Math.sqrt(Math.max(0, sum2 / cnt - mean * mean));
+      if (on[f] > mean + k * sd && on[f] >= on[f - 1] && on[f] >= on[f + 1] && f - last >= gap) { out.push({ t: f / 100, tone, s: Math.min(1, on[f] / p95) }); last = f; }
+    }
+  };
+  pick(eL, 'deep', .2, 1.5); pick(eM, 'body', .16, 1.9);
+  return out.sort((x, y) => x.t - y.t);
+}
+document.getElementById('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  ensureCtx(); if (playing) stop();
+  const busy = document.getElementById('busy'); busy.textContent = '正在分析节拍…';
+  const t0 = performance.now();
+  try {
+    const ab = await f.arrayBuffer(); var pic = id3Cover(ab) || flacCover(ab), tags = readTags(ab);   // 先取封面和标签，解码会把 ab 转移走
+    const buf = await ctx.decodeAudioData(ab);
+    rawBeats = analyzeRaw(buf); rawDur = buf.duration; beats = feltBeats(rawBeats, rawDur);
+    busy.textContent = `${buf.duration.toFixed(0)} 秒 · 约 ${beatInfo.bpm.toFixed(0)} BPM · 原始鼓点 ${rawBeats.length} 个 → 冲击 ${beats.length} 次 · 用时 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`;
+  } catch (err) { busy.textContent = '这个格式浏览器解不了，换 mp3 / flac 试试'; return; }
+  if (!mediaEl) { mediaEl = new Audio(); ctx.createMediaElementSource(mediaEl).connect(master); mediaEl.onended = () => { playing = false; setIcon(); }; }
+  mediaEl.src = URL.createObjectURL(f); mode = 'file'; lyrics = [];
+  // 歌名、歌手：先用文件自带标签，没有再从「歌手 - 歌名」格式的文件名里拆，去掉开头的曲目序号
+  const name = f.name.replace(/\.[^.]+$/, '').replace(/^\s*\d{1,3}[\s.\-_、]+/, ''), parts = name.split(/\s+-\s+|\s*-\s*(?=\S)/);
+  document.getElementById('title').textContent = tags.title || (parts.length > 1 ? parts.slice(1).join('-') : name);
+  document.getElementById('artist').textContent = [tags.artist || (parts.length > 1 ? parts[0] : '未知歌手'), tags.album].filter(Boolean).join(' · ');
+  document.getElementById('src').textContent = '本地 · ' + f.name.split('.').pop().toUpperCase();
+  hasCover = !!pic; lyrNote = '正在联网查找歌词…';
+  if (pic) setCoverFromBlob(pic, name); else genCover(parts.length > 1 ? parts[1] : name);
+  buildLyrics(); play(); fillOnline(false);   // 缺封面、缺歌词时自动补
+};
+
+// ================= 歌词 / 进度 / 按钮 =================
+const lyr = document.getElementById('lyr'), fullLyr = document.getElementById('fullLyr');
+let lyrNote = '没有歌词 · 右上角「⋯」可联网查找';
+function buildLyrics() {
+  lyr.style.transform = ''; lastLine = -2;
+  if (!lyrics.length) { lyr.innerHTML = `<li class="none">${lyrNote}</li>`; fullLyr.innerHTML = ''; return; }
+  lyr.innerHTML = lyrics.map(l => `<li>${l[1]}</li>`).join('');
+  fullLyr.innerHTML = lyrics.map((l, i) => `<li data-i="${i}">${l[1]}</li>`).join('');
+}
+let lastLine = -2;
+function renderLyrics(force) {
+  if (!lyrics.length) return;
+  const t = now(); let k = 0; for (let i = 0; i < lyrics.length; i++) if (t >= lyrics[i][0]) k = i;
+  if (k === lastLine && !force) return; lastLine = k;
+  [...lyr.children].forEach((li, i) => li.classList.toggle('cur', i === k)); lyr.style.transform = `translateY(${(phone.classList.contains('imm') ? 0 : 32) - k * 32}px)`;
+  [...fullLyr.children].forEach((li, i) => li.classList.toggle('cur', i === k)); fullLyr.style.transform = `translateY(${200 - k * 52}px)`;
+}
+buildLyrics(); renderLyrics(true);
+const full = document.getElementById('full');
+document.getElementById('lyrics').onclick = () => lyrics.length && full.classList.add('open');
+document.getElementById('lyricBtn').onclick = () => { openSheet(false); if (lyrics.length) full.classList.add('open'); else toast('这首歌还没有歌词'); };
+document.getElementById('closeFull').onclick = () => full.classList.remove('open');
+fullLyr.onclick = e => { const li = e.target.closest('li'); if (li) seek(lyrics[+li.dataset.i][0]); };
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const track = document.getElementById('track');
+track.onclick = e => { const r = track.getBoundingClientRect(), d = duration(); if (d) seek((e.clientX - r.left) / r.width * d); };
+document.getElementById('fav').onclick = e => e.currentTarget.classList.toggle('on');
+// 播放模式：列表循环 → 单曲循环 → 随机，图标和角标跟着变
+const MODES = [
+  ['列表循环', '<path d="M17 3.5l3 3-3 3M4 11V9.5a3 3 0 0 1 3-3h13M7 20.5l-3-3 3-3M20 13v1.5a3 3 0 0 1-3 3H4"/>', ''],
+  ['单曲循环', '<path d="M17 3.5l3 3-3 3M4 11V9.5a3 3 0 0 1 3-3h13M7 20.5l-3-3 3-3M20 13v1.5a3 3 0 0 1-3 3H4"/>', '1'],
+  ['随机播放', '<path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.3 4-3M14 9.5c1-1.4 2-2.5 3.5-2.5H21M18 4l3 3-3 3M18 14l3 3-3 3"/>', ''],
+];
+let modeI = 0;
+function setMode() {
+  const b = document.getElementById('mode'), [name, path, badge] = MODES[modeI];
+  document.getElementById('modeIcon').innerHTML = path; b.setAttribute('aria-label', name); b.classList.toggle('on', modeI > 0);
+  b.querySelector('.badge')?.remove(); if (badge) b.insertAdjacentHTML('beforeend', `<span class="badge">${badge}</span>`);
+}
+setMode();
+document.getElementById('mode').onclick = () => { modeI = (modeI + 1) % 3; setMode(); toast(MODES[modeI][0]); };
+const toastEl = document.getElementById('toast'); let toastT = 0;
+function toast(s) { toastEl.textContent = s; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1800); }
+
+// ================= 联网补全：歌曲信息、封面（iTunes 搜索，免注册）+ 带时间轴歌词（LRCLIB） =================
+// App 里同样走这两个公开接口，结果按歌曲缓存到本地，只在缺封面/缺歌词或用户点按钮时才联网
+// 两个接口都限频（LRCLIB 实测约每秒 1.5 次、iTunes 官方约每分钟 20 次），被限就按 Retry-After 等一下再试
+async function getJSON(url, tries = 4) {
+  for (let k = 0; ; k++) {
+    const r = await fetch(url);
+    if (r.status !== 429 && r.status !== 403 || k >= tries) { if (!r.ok) throw new Error(r.status); return r.json(); }
+    await new Promise(z => setTimeout(z, (+r.headers.get('retry-after') || 1) * 1000 * (k + 1)));
+  }
+}
+const norm = s => s.toLowerCase().replace(/[\s·・()（）\[\]【】\-_.,'"!?！？]/g, '').replace(/(live|bonustrack|伴奏|版)$/, '');
+function parseLrc(txt) {
+  const out = []; for (const line of txt.split('\n')) {
+    const m = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)], s = line.replace(/\[[^\]]*\]/g, '').trim();
+    if (s) for (const x of m) out.push([+x[1] * 60 + +x[2], s]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+async function fetchInfo(title, artist) {
+  const q = encodeURIComponent(`${artist === '未知歌手' ? '' : artist} ${title}`.trim()), want = norm(title);
+  for (const c of ['hk', 'tw', 'cn', 'us']) {    // 华语歌在港台区最全，大陆区缺很多
+    try {
+      const j = await getJSON(`https://itunes.apple.com/search?term=${q}&entity=song&limit=8&country=${c}`, 1);
+      const ok = r => { const n = norm(r.trackName); return n === want || n.includes(want) || want.includes(n); };
+      const byArtist = r => artist !== '未知歌手' && (norm(r.artistName).includes(norm(artist)) || norm(artist).includes(norm(r.artistName)));
+      const hit = j.results.find(r => ok(r) && byArtist(r)) || j.results.find(ok);
+      if (hit) return { album: hit.collectionName, year: (hit.releaseDate || '').slice(0, 4), genre: hit.primaryGenreName, artist: hit.artistName, cover: hit.artworkUrl100.replace('100x100bb', '600x600bb') };
+    } catch (e) { /* 这个区查不到就换下一个 */ }
+  }
+  return null;
+}
+async function fetchLyrics(title, artist, dur) {
+  const j = await getJSON(`https://lrclib.net/api/search?q=${encodeURIComponent(`${artist === '未知歌手' ? '' : artist} ${title}`.trim())}`);
+  const ok = j.filter(r => r.syncedLyrics && norm(r.trackName).includes(norm(title)));
+  ok.sort((a, b) => Math.abs(a.duration - dur) - Math.abs(b.duration - dur));   // 时长最接近的那版，时间轴才对得上
+  // 歌词库也带歌手和专辑，iTunes 查不到时用它补
+  return ok.length ? { lines: parseLrc(ok[0].syncedLyrics), artist: ok[0].artistName, album: ok[0].albumName } : null;
+}
+let infoBusy = false, hasCover = false;
+async function fillOnline(manual) {
+  if (infoBusy) return; infoBusy = true;
+  const title = document.getElementById('title').textContent, artistEl = document.getElementById('artist'), artist = artistEl.textContent.split('·')[0].trim();
+  if (manual) toast('正在联网查找…');
+  const got = [];
+  try {
+    const [info, lrc] = await Promise.all([fetchInfo(title, artist).catch(() => null), lyrics.length && !manual ? null : fetchLyrics(title, artist, duration()).catch(() => null)]);
+    if (info) {
+      artistEl.textContent = [info.artist, info.album, info.year].filter(Boolean).join(' · '); got.push('歌手和专辑');
+      if (!hasCover || manual) { setCoverFromUrl(info.cover); got.push('封面'); }
+    } else if (lrc && lrc.artist) { artistEl.textContent = [lrc.artist, lrc.album].filter(Boolean).join(' · '); got.push('歌手和专辑'); }
+    if (lrc && lrc.lines.length) { lyrics = lrc.lines; buildLyrics(); renderLyrics(true); got.push('歌词'); }
+    else if (!lyrics.length) { lyrNote = '网上也没找到这首歌的歌词'; buildLyrics(); }
+  } finally { infoBusy = false; }
+  if (manual || got.length) toast(got.length ? '已补全：' + got.join('、') : '没有找到匹配的信息');
+}
+document.getElementById('infoBtn').onclick = () => { openSheet(false); fillOnline(true); };
+// 「更多」面板：右上角 ⋯ 打开，点遮罩或往下拖关闭
+const sheet = document.getElementById('sheet'), scrim = document.getElementById('scrim');
+const openSheet = on => { sheet.classList.toggle('open', on); scrim.classList.toggle('open', on); };
+document.querySelector('[aria-label="更多"]').onclick = () => openSheet(true);
+scrim.onclick = () => openSheet(false);
+let sy = null; sheet.onpointerdown = e => { sy = e.clientY; }; sheet.onpointerup = e => { if (sy !== null && e.clientY - sy > 40) openSheet(false); sy = null; };
+const seg = document.getElementById('seg'), SEG_HINT = ['每小节', '半小节', '每拍'];
+function drawSeg() { seg.innerHTML = DENS.map((d, i) => `<button class="${i === densI ? 'on' : ''}" data-i="${i}">${d[0]}<small>${SEG_HINT[i]}</small></button>`).join(''); }
+seg.onclick = e => { const b = e.target.closest('button'); if (!b) return; densI = +b.dataset.i; drawSeg(); beats = feltBeats(rawBeats, rawDur); syncCursor(); };
+drawSeg();
+let preset = 0; const PRESETS = ['音域回响', '丝绸', '隧道', '星球', '黑胶'];
+const VIS_ICON = [
+  '<path d="M3 17l4-3 3 2 4-6 3 3 4-3M3 21h18"/>', '<path d="M3 9c3-4 6-4 9 0s6 4 9 0M3 15c3-4 6-4 9 0s6 4 9 0"/>',
+  '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/>', '<circle cx="12" cy="12" r="7"/><path d="M5 12c0 2 3 3.5 7 3.5s7-1.5 7-3.5"/>',
+  '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5"/>'];
+const vis = document.getElementById('vis');
+function setPreset(i, init) { preset = i; vis.innerHTML = PRESETS.map((p, k) => `<button class="${k === i ? 'on' : ''}" data-i="${k}"><i><svg viewBox="0 0 24 24">${VIS_ICON[k]}</svg></i>${p}</button>`).join(''); if (!init) resetView(); }
+vis.onclick = e => { const b = e.target.closest('button'); if (b) setPreset(+b.dataset.i); };
+setPreset(0, true);   // 初始化时相机还没建，不能调 resetView
+
+// ================= 封面：示例封面 / 读歌曲内嵌封面 / 没有封面时按歌名生成 =================
+const G = 120, NP = G * G;
+const coverCv = document.createElement('canvas'); coverCv.width = coverCv.height = G;
+const cctx = coverCv.getContext('2d', { willReadFrequently: true });
+let cdat = null, tint = [1, 1, 1];
+function demoCover() {
+  const c = cctx, sky = c.createLinearGradient(0, 0, 0, G);
+  sky.addColorStop(0, '#2a1b3d'); sky.addColorStop(.45, '#a8485a'); sky.addColorStop(.62, '#f0a35a'); sky.addColorStop(.63, '#3b2430'); sky.addColorStop(1, '#170f16');
+  c.fillStyle = sky; c.fillRect(0, 0, G, G);
+  c.fillStyle = '#ffd89a'; c.beginPath(); c.arc(G * .5, G * .56, G * .17, Math.PI, 0); c.fill();
+  c.strokeStyle = 'rgba(240,163,90,.55)'; c.lineWidth = 1.2;
+  for (let i = 0; i < 6; i++) { const y = G * (.68 + i * .055); c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(G * .3, y - 6, G * .6, y + 6, G, y - 2); c.stroke(); }
+  refreshCover();
+}
+function hashHue(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h % 360; }
+function genCover(name) {
+  const c = cctx, h = hashHue(name), g = c.createLinearGradient(0, 0, G, G);
+  g.addColorStop(0, `hsl(${h},70%,62%)`); g.addColorStop(.55, `hsl(${(h + 40) % 360},65%,38%)`); g.addColorStop(1, `hsl(${(h + 80) % 360},60%,16%)`);
+  c.fillStyle = g; c.fillRect(0, 0, G, G);
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `700 ${G * .5}px ${getComputedStyle(document.body).fontFamily}`;
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText([...name][0] || '♪', G / 2, G * .54);
+  refreshCover();
+}
+function setCoverFromUrl(url) {
+  const im = new Image(); im.crossOrigin = 'anonymous';   // 不加的话画进 canvas 后取不了像素
+  im.onload = () => { const s = Math.min(im.width, im.height); cctx.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, G, G); hasCover = true; refreshCover(); };
+  im.src = url;
+}
+function setCoverFromBlob(blob, fallbackName) {
+  const url = URL.createObjectURL(blob), im = new Image();
+  im.onload = () => { const s = Math.min(im.width, im.height); cctx.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, G, G); URL.revokeObjectURL(url); refreshCover(); };
+  im.onerror = () => { URL.revokeObjectURL(url); genCover(fallbackName); };
+  im.src = url;
+}
+// 封面取色：主色（最鲜亮的那批像素）、副色（色相差 45° 以上的另一批）、高光色
+const pal = { base1: [.01, .015, .03], base2: [.03, .05, .09], core: [.2, .9, .8], edge: [.1, .5, .5], warm: [1, .5, .2], warmEdge: [.6, .3, .1], hi: [.7, 1, 1] };
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+function rgb2hsv(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
+function hsv2rgb(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; }
+const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+function avgHue(arr) { let x = 0, y = 0; for (const p of arr) { x += Math.cos(p[0] * Math.PI / 180) * p[1]; y += Math.sin(p[0] * Math.PI / 180) * p[1]; } return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
+let coverOK = true;   // 封面够亮能看清才把封面像素铺进画面，否则粒子用主题纯色
+function computePalette() {
+  const px = [], lums = []; for (let i = 0; i < NP; i += 2) {
+    const r = cdat[i * 4] / 255, g = cdat[i * 4 + 1] / 255, b = cdat[i * 4 + 2] / 255;
+    px.push(rgb2hsv(r, g, b)); lums.push(r * .3 + g * .59 + b * .11);
+  }
+  lums.sort((a, b) => a - b); coverOK = lums[lums.length * .85 | 0] > .22;
+  // 主题色：按色相分 36 格，每个像素按「饱和度 × 亮度」投票，取票最多的色相区；
+  // 比直接平均所有鲜艳像素可靠（红 + 蓝平均会变成封面上根本没有的紫）
+  const bins = new Float32Array(36); let tot = 0;
+  for (const p of px) if (p[1] > .15 && p[2] > .12) { const w = p[1] * p[2] * p[2]; bins[(p[0] / 10 | 0) % 36] += w; tot += w; }
+  const sb = bins.map((v, i) => v * .5 + (bins[(i + 35) % 36] + bins[(i + 1) % 36]) * .25);
+  let k1 = 0; for (let i = 1; i < 36; i++) if (sb[i] > sb[k1]) k1 = i;
+  const gray = tot / px.length < .015;    // 黑白灰封面没有可取的颜色，用青绿色做主色
+  const near1 = px.filter(p => p[1] > .15 && hueDist(p[0], k1 * 10 + 5) < 20);
+  const h1 = gray ? 168 : avgHue(near1);
+  const s1 = gray ? .5 : near1.reduce((s, p) => s + p[1], 0) / Math.max(1, near1.length);
+  let k2 = -1; for (let i = 0; i < 36; i++) if (hueDist(i * 10 + 5, h1) > 45 && sb[i] > sb[k1] * .12 && (k2 < 0 || sb[i] > sb[k2])) k2 = i;
+  const h2 = gray || k2 < 0 ? (h1 + 35) % 360 : avgHue(px.filter(p => p[1] > .15 && hueDist(p[0], k2 * 10 + 5) < 20));
+  pal.core = hsv2rgb(h1, Math.min(.85, Math.max(.45, s1)), 1);
+  pal.warm = hsv2rgb(h2, .75, 1);
+  applyTheme(h1, s1);
+  pal.hi = hsv2rgb(h1, .3, 1);
+  pal.base1 = mix3(pal.core, [.02, .027, .047], .9);
+  pal.base2 = mix3(pal.base1, pal.hi, .2);
+  pal.edge = mix3(pal.core, pal.base1, .35); pal.warmEdge = mix3(pal.warm, pal.base1, .28);
+  tint = mix3(pal.core, [1, 1, 1], .45);
+  // 粒子用的颜色：封面能看清就用封面像素（暗处略提亮），看不清就整片用主题纯色，只按封面明暗留一点层次
+  for (let i = 0; i < NP; i++) {
+    const r = cdat[i * 4] / 255, g = cdat[i * 4 + 1] / 255, b = cdat[i * 4 + 2] / 255, hsv = rgb2hsv(r, g, b);
+    if (!coverOK) { const v = .75 + Math.min(.25, hsv[2] * .8); cbr[i * 3] = pal.core[0] * v; cbr[i * 3 + 1] = pal.core[1] * v; cbr[i * 3 + 2] = pal.core[2] * v; continue; }
+    const l = r * .3 + g * .59 + b * .11, k = Math.min(4, Math.max(1, .55 / Math.max(.04, l)));
+    let c = [Math.min(1, r * k), Math.min(1, g * k), Math.min(1, b * k)];
+    c = mix3(c, mix3(pal.core, [1, 1, 1], .25), (1 - Math.min(1, hsv[1] * 2.5)) * .55);
+    cbr[i * 3] = c[0]; cbr[i * 3 + 1] = c[1]; cbr[i * 3 + 2] = c[2];
+  }
+}
+const cbr = new Float32Array(NP * 3);
+function refreshCover() { cdat = cctx.getImageData(0, 0, G, G).data; computePalette(); }
+// 界面跟着封面换色：播放键、进度条、当前歌词都用主题色（在深色底上调到够亮、不刺眼）
+function applyTheme(h, s) {
+  const css = (c, a = 1) => `rgba(${c.map(v => Math.round(v * 255)).join(',')},${a})`;
+  const acc = hsv2rgb(h, Math.min(.62, Math.max(.32, s * .8)), .96), soft = hsv2rgb(h, .16, .98);
+  const st = document.documentElement.style;
+  st.setProperty('--accent', css(acc)); st.setProperty('--sand', css(soft));
+  st.setProperty('--accent-a', css(acc, .38)); st.setProperty('--accent-d', css(hsv2rgb(h, Math.min(.8, s + .15), .62)));
+}
+function coverAt(u, v) { const x = Math.min(G - 1, Math.max(0, (u * G) | 0)), y = Math.min(G - 1, Math.max(0, (v * G) | 0)); return (y * G + x) * 4; }
+// mp3 的 ID3v2 APIC 帧、flac 的 PICTURE 块里取封面图
+function id3Cover(ab) {
+  const b = new Uint8Array(ab); if (b[0] !== 0x49 || b[1] !== 0x44 || b[2] !== 0x33 || b[3] < 3) return null;
+  const ver = b[3], syn = o => (b[o] & 127) << 21 | (b[o + 1] & 127) << 14 | (b[o + 2] & 127) << 7 | (b[o + 3] & 127);
+  const end = 10 + syn(6); let p = 10;
+  if (b[5] & 0x40) p += ver === 4 ? syn(10) : ((b[10] << 24 | b[11] << 16 | b[12] << 8 | b[13]) >>> 0) + 4;
+  while (p + 10 < end) {
+    const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]); if (!/^[A-Z0-9]{4}$/.test(id)) break;
+    const fs = ver === 4 ? syn(p + 4) : ((b[p + 4] << 24 | b[p + 5] << 16 | b[p + 6] << 8 | b[p + 7]) >>> 0);
+    if (id === 'APIC') {
+      let q = p + 10; const enc = b[q++]; let me = q; while (b[me]) me++;
+      const mime = String.fromCharCode(...b.subarray(q, me)) || 'image/jpeg'; q = me + 2;
+      if (enc === 1 || enc === 2) { while (q < end && !(b[q] === 0 && b[q + 1] === 0)) q += 2; q += 2; } else { while (q < end && b[q]) q++; q++; }
+      return new Blob([b.subarray(q, p + 10 + fs)], { type: mime.includes('/') ? mime : 'image/' + mime });
+    }
+    p += 10 + fs;
+  }
+  return null;
+}
+// 歌曲文件自带的标签：mp3 读 ID3v2 的 TIT2/TPE1/TALB，flac 读 Vorbis 注释；比文件名可靠，不用联网
+function readTags(ab) {
+  const b = new Uint8Array(ab), t = {};
+  if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33 && b[3] >= 3) {
+    const ver = b[3], syn = o => (b[o] & 127) << 21 | (b[o + 1] & 127) << 14 | (b[o + 2] & 127) << 7 | (b[o + 3] & 127);
+    const end = 10 + syn(6); let p = 10;
+    if (b[5] & 0x40) p += ver === 4 ? syn(10) : ((b[10] << 24 | b[11] << 16 | b[12] << 8 | b[13]) >>> 0) + 4;
+    const KEY = { TIT2: 'title', TPE1: 'artist', TALB: 'album' };
+    while (p + 10 < end) {
+      const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]); if (!/^[A-Z0-9]{4}$/.test(id)) break;
+      const fs = ver === 4 ? syn(p + 4) : ((b[p + 4] << 24 | b[p + 5] << 16 | b[p + 6] << 8 | b[p + 7]) >>> 0);
+      if (KEY[id] && fs > 1) {
+        const enc = b[p + 10], raw = b.subarray(p + 11, p + 10 + fs);
+        // 编码 0 标准是 Latin-1，但国内的 mp3 实际多是 GBK
+        const s = new TextDecoder(enc === 1 ? 'utf-16' : enc === 2 ? 'utf-16be' : enc === 3 ? 'utf-8' : 'gbk').decode(raw).replace(/\0+$/, '').split('\0')[0].trim();
+        if (s) t[KEY[id]] = s;
+      }
+      p += 10 + fs;
+    }
+  } else if (String.fromCharCode(b[0], b[1], b[2], b[3]) === 'fLaC') {
+    const dv = new DataView(ab); let p = 4;
+    while (p + 4 < b.length) {
+      const hdr = b[p], len = b[p + 1] << 16 | b[p + 2] << 8 | b[p + 3];
+      if ((hdr & 127) === 4) {
+        let q = p + 4; q += 4 + dv.getUint32(q, true); const n = dv.getUint32(q, true); q += 4;
+        for (let i = 0; i < n; i++) {
+          const l = dv.getUint32(q, true), kv = new TextDecoder().decode(b.subarray(q + 4, q + 4 + l)); q += 4 + l;
+          const k = kv.slice(0, kv.indexOf('=')).toUpperCase(), v = kv.slice(kv.indexOf('=') + 1).trim();
+          if (k === 'TITLE') t.title = v; else if (k === 'ARTIST') t.artist = v; else if (k === 'ALBUM') t.album = v;
+        }
+        break;
+      }
+      if (hdr & 128) break; p += 4 + len;
+    }
+  }
+  return t;
+}
+function flacCover(ab) {
+  const b = new Uint8Array(ab), dv = new DataView(ab); if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'fLaC') return null;
+  let p = 4;
+  while (p + 4 < b.length) {
+    const hdr = b[p], type = hdr & 127, len = b[p + 1] << 16 | b[p + 2] << 8 | b[p + 3];
+    if (type === 6) {
+      let q = p + 8; const ml = dv.getUint32(q); q += 4; const mime = new TextDecoder().decode(b.subarray(q, q + ml)); q += ml;
+      const dl = dv.getUint32(q); q += 4 + dl + 16; const pl = dv.getUint32(q); q += 4;
+      return new Blob([b.subarray(q, q + pl)], { type: mime });
+    }
+    if (hdr & 128) break; p += 4 + len;
+  }
+  return null;
+}
+
+// ================= WebGL2（着色器可原样搬到鸿蒙 XComponent + OpenGL ES 3.0） =================
+const cv = document.getElementById('fx'), W = cv.width, H = cv.height;
+const gl = cv.getContext('webgl2', { antialias: false });
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function prog(vs, fs) {
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
+  return { p, u };
+}
+function vbuf(data, usage) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW); return b; }
+function attr(loc, size, stride, off, div) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off); if (div) gl.vertexAttribDivisor(loc, 1); }
+
+// ---- 离屏渲染 + 泛光：先画到多重采样缓冲，再提取亮部、模糊、叠回去，画面才会柔、有光晕 ----
+const MS = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+function tex(w, h) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+function fboOf(t) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
+const msFbo = gl.createFramebuffer(), msCol = gl.createRenderbuffer(), msDep = gl.createRenderbuffer();
+gl.bindRenderbuffer(gl.RENDERBUFFER, msCol); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, MS, gl.RGBA8, W, H);
+gl.bindRenderbuffer(gl.RENDERBUFFER, msDep); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, MS, gl.DEPTH_COMPONENT24, W, H);
+gl.bindFramebuffer(gl.FRAMEBUFFER, msFbo);
+gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, msCol); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, msDep);
+const sceneTex = tex(W, H), sceneFbo = fboOf(sceneTex);
+const BW = W >> 2, BH = H >> 2, bT1 = tex(BW, BH), bT2 = tex(BW, BH), bF1 = fboOf(bT1), bF2 = fboOf(bT2);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+const fsVao = gl.createVertexArray();
+const FSV = `#version 300 es
+out vec2 vUv; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+const BRIGHT = prog(FSV, `#version 300 es
+precision mediump float; in vec2 vUv; uniform sampler2D uTex; uniform vec2 uTexel; out vec4 o;
+void main() {
+  vec3 c = (texture(uTex, vUv + uTexel * vec2(-1, -1)).rgb + texture(uTex, vUv + uTexel * vec2(1, -1)).rgb
+          + texture(uTex, vUv + uTexel * vec2(-1, 1)).rgb + texture(uTex, vUv + uTexel * vec2(1, 1)).rgb) * .25;
+  float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(.16, .75, l), 1.);
+}`);
+const BLUR = prog(FSV, `#version 300 es
+precision mediump float; in vec2 vUv; uniform sampler2D uTex; uniform vec2 uDir; out vec4 o;
+void main() {
+  vec3 c = texture(uTex, vUv).rgb * .227;
+  c += (texture(uTex, vUv + uDir * 1.385).rgb + texture(uTex, vUv - uDir * 1.385).rgb) * .316;
+  c += (texture(uTex, vUv + uDir * 3.231).rgb + texture(uTex, vUv - uDir * 3.231).rgb) * .0703;
+  o = vec4(c, 1.);
+}`);
+const COMP = prog(FSV, `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uScene, uBloom; uniform float uStr, uT; out vec4 o;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec3 c = texture(uScene, vUv).rgb + texture(uBloom, vUv).rgb * uStr;
+  c = 1. - exp(-c * 1.5);                                         // 柔和压高光，不会一片死白
+  c *= mix(.62, 1., smoothstep(.85, .3, length((vUv - .5) * vec2(.9, 1.2))));   // 暗角
+  c += (h(vUv * vec2(780., 1688.) + fract(uT)) - .5) * .045;      // 细微颗粒，去掉 CG 的「太干净」感
+  o = vec4(c, 1.);
+}`);
+function postProcess(t, strength) {
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, sceneFbo);
+  gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(fsVao); gl.activeTexture(gl.TEXTURE0);
+  gl.viewport(0, 0, BW, BH); gl.bindFramebuffer(gl.FRAMEBUFFER, bF1);
+  gl.useProgram(BRIGHT.p); gl.bindTexture(gl.TEXTURE_2D, sceneTex); gl.uniform1i(BRIGHT.u.uTex, 0); gl.uniform2f(BRIGHT.u.uTexel, 1.5 / W, 1.5 / H);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.useProgram(BLUR.p); gl.uniform1i(BLUR.u.uTex, 0);
+  for (const s of [1, 2.2, 3.6]) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bF2); gl.bindTexture(gl.TEXTURE_2D, bT1); gl.uniform2f(BLUR.u.uDir, s / BW, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bF1); gl.bindTexture(gl.TEXTURE_2D, bT2); gl.uniform2f(BLUR.u.uDir, 0, s / BH); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  gl.useProgram(COMP.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneTex); gl.uniform1i(COMP.u.uScene, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bT1); gl.uniform1i(COMP.u.uBloom, 1);
+  gl.uniform1f(COMP.u.uStr, strength); gl.uniform1f(COMP.u.uT, t);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
+}
+
+// ---- ① 音域回响地形：128×128 根小方柱，起伏全在 GPU 里算 ----
+const NOISE = `
+vec3 m289(vec3 x) { return x - floor(x / 289.) * 289.; } vec2 m289(vec2 x) { return x - floor(x / 289.) * 289.; }
+vec3 perm(vec3 x) { return m289((x * 34. + 1.) * x); }
+float snoise(vec2 v) {   // 二维 simplex 噪声（Ashima Arts 公开实现）
+  const vec4 C = vec4(.211324865, .366025404, -.577350269, .024390244);
+  vec2 i = floor(v + dot(v, C.yy)), x0 = v - i + dot(i, C.xx), i1 = x0.x > x0.y ? vec2(1, 0) : vec2(0, 1);
+  vec4 x12 = x0.xyxy + C.xxzz; x12.xy -= i1; i = m289(i);
+  vec3 p = perm(perm(i.y + vec3(0, i1.y, 1)) + i.x + vec3(0, i1.x, 1));
+  vec3 m = max(.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.); m = m * m; m = m * m;
+  vec3 x = 2. * fract(p * C.www) - 1., hh = abs(x) - .5, a0 = x - floor(x + .5);
+  m *= 1.792843 - .853735 * (a0 * a0 + hh * hh);
+  vec3 g; g.x = a0.x * x0.x + hh.x * x0.y; g.yz = a0.yz * x12.xz + hh.yz * x12.yw;
+  return 130. * dot(m, g);
+}`;
+const TER = prog(`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aInst;
+uniform mat4 uVP, uRoot; uniform float uS, uT, uSub, uBass, uLM, uMid, uHM, uEn, uAmp;
+uniform vec4 uRip[8];
+out float vElev; out float vRel; out float vR; out vec2 vRip; out float vTop; out vec2 vFace; out float vRnd;
+${NOISE}
+void main() {
+  vec2 p = aInst.xy; float rnd = aInst.z, r = length(p);
+  float fall = smoothstep(11.5, 5., r);
+  // 安静时：缓慢流动的噪声丘陵
+  float idle = mix(snoise(p * .2 + vec2(uT * .1, uT * .05)) * .5 + .5, sin(p.x * .55 + p.y * .37 - uT * .6) * .5 + .5, .35) * .3 * fall;
+  // 各频段各管一片：超低音顶起中心，低音在中心附近随机冒高，中低音大片起伏，中音是斜着流过的波，中高音在外圈零星冒尖
+  float a = uSub * smoothstep(4.5, 0., r) * 1.1
+          + uBass * smoothstep(6.5, .8, r + snoise(p * .4 - vec2(0., uT * .2)) * 1.3) * smoothstep(0., 1., rnd + .35) * .95
+          + uLM * (snoise(p * .2 + vec2(uT * .1, 0.)) * .5 + .5) * .7
+          + uMid * max(0., sin(p.x * .8 + p.y * .8 + snoise(p * .4) * 2. - uT * 2.)) * .9
+          + (fract(rnd * 13.3) > .8 ? uHM * smoothstep(1.5, 8., r) * fract(rnd * 7.7) * .8 : 0.)
+          + (rnd > .99 ? uEn * 1.5 : 0.);
+  a = max(0., a * fall - .06) * uAmp;
+  // 涟漪：鼓点在随机位置激起一圈往外推的波；白色涟漪更细更快
+  float rip = 0., rn = 0., rw = 0.;
+  for (int i = 0; i < 8; i++) {
+    vec4 d = uRip[i]; if (d.w == 0.) continue;
+    bool wh = d.w < 0.; float age = uT - d.z, rad = age * (wh ? 4.2 : 3.);
+    float dd = length(p - d.xy) - rad;
+    float pulse = exp(-dd * dd / (wh ? .06 : .32)) * exp(-rad / (wh ? 3. : 6.5)) * abs(d.w);
+    rip += pulse * (wh ? .3 : .85); if (wh) rw += pulse; else rn += pulse;
+  }
+  vElev = idle + a + rip; vRip = vec2(min(rn, 1.), min(rw, 1.)); vR = r; vRnd = rnd;
+  vRel = aPos.y; vTop = aNor.y; vFace = aPos.xz + .5;
+  float h = .05 + vElev;
+  gl_Position = uVP * uRoot * vec4(p.x + aPos.x * uS * .86, aPos.y * h, p.y + aPos.z * uS * .86, 1.);
+}`, `#version 300 es
+precision highp float;
+in float vElev; in float vRel; in float vR; in vec2 vRip; in float vTop; in vec2 vFace; in float vRnd;
+uniform float uT, uPres, uAir, uWarmth, uGlow;
+uniform vec3 uBase1, uBase2, uCore, uEdge, uWarm, uHi, uRipC;
+out vec4 o;
+void main() {
+  float lift = clamp(vElev / 2., 0., 1.);                          // 抬升程度
+  float near = 1. - smoothstep(6., 11., vR);
+  vec3 hue = mix(mix(uCore, uEdge, fract(vRnd * 11.)), uWarm, clamp(uWarmth * .9 + .3 - vR / 14., 0., 1.) * .6);
+  vec3 lit = mix(uBase2, hue * uGlow, .14 + .86 * smoothstep(0., .5, lift)) * near;   // 平地只有微光，抬起来才亮
+  lit = mix(lit, uRipC * 1.2, clamp(vRip.x * .8, 0., .7)) + vec3(1.) * vRip.y * .9;
+  vec3 c;
+  if (vTop > .5) {
+    vec2 f = min(vFace, 1. - vFace); float rim = 1. - smoothstep(.02, .09, min(f.x, f.y));
+    c = lit * (.5 + rim * (.9 + lift));                           // 顶面描一圈亮边
+    float spark = step(.984 - uPres * .05, fract(vRnd * 53.)) * (.5 + .5 * sin(uT * 30. + vRnd * 90.));
+    float dust = step(.95, fract(vRnd * 31.)) * step(lift, .1);  // 平地上零星的闪点
+    c += mix(uHi, vec3(1.), .5) * (spark * (uPres + .2) + dust * uAir * 1.5) * near;
+  } else {
+    c = mix(mix(uBase1, uBase2, vRel * near), lit, smoothstep(.45, 1., vRel) * lift * 1.3);   // 侧面只有靠顶那一截亮
+  }
+  c = mix(c, uBase1, smoothstep(7., 11., vR) * .45);
+  o = vec4(c, 1. - smoothstep(9., 12., vR));
+}`);
+const NG = 128, SPAN = 24, CS = SPAN / NG, NV = NG * NG;
+const inst = new Float32Array(NV * 3);
+for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) {
+  const k = j * NG + i; inst[k * 3] = (i - (NG - 1) / 2) * CS; inst[k * 3 + 1] = (j - (NG - 1) / 2) * CS; inst[k * 3 + 2] = Math.random();
+}
+function cubeData() {
+  const v = [], F = [
+    [[1, 0, 0], [[.5, 0, -.5], [.5, 1, -.5], [.5, 1, .5], [.5, 0, .5]]], [[-1, 0, 0], [[-.5, 0, .5], [-.5, 1, .5], [-.5, 1, -.5], [-.5, 0, -.5]]],
+    [[0, 1, 0], [[-.5, 1, -.5], [-.5, 1, .5], [.5, 1, .5], [.5, 1, -.5]]], [[0, -1, 0], [[-.5, 0, .5], [-.5, 0, -.5], [.5, 0, -.5], [.5, 0, .5]]],
+    [[0, 0, 1], [[.5, 0, .5], [.5, 1, .5], [-.5, 1, .5], [-.5, 0, .5]]], [[0, 0, -1], [[-.5, 0, -.5], [-.5, 1, -.5], [.5, 1, -.5], [.5, 0, -.5]]]];
+  for (const [n, c] of F) for (const k of [0, 1, 2, 0, 2, 3]) v.push(...c[k], ...n);
+  return new Float32Array(v);
+}
+const cubeBuf = vbuf(cubeData());
+const terVao = gl.createVertexArray(); gl.bindVertexArray(terVao);
+gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf); attr(0, 3, 24, 0); attr(1, 3, 24, 12);
+vbuf(inst); attr(2, 3, 12, 0, 1);
+const ripU = new Float32Array(32), rips = Array.from({ length: 8 }, () => ({ x: 0, z: 0, start: -99, s: 0, white: false })); let ripI = 0;
+function addRipple(x, z, s, white) { const r = rips[ripI]; ripI = (ripI + 1) % 8; Object.assign(r, { x, z, start: sonicT, s: clamp(s, .1, 3), white }); }
+
+// ---- ② 漂浮的小方块：在空中慢慢自转，鼓点时变大 ----
+const FLT = prog(`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos; layout(location=2) in vec4 aF; layout(location=3) in vec2 aK;
+uniform mat4 uVP, uRoot; uniform float uT, uPulse, uSize;
+out vec3 vL; out float vD;
+mat3 rx(float a) { float c = cos(a), s = sin(a); return mat3(1, 0, 0, 0, c, s, 0, -s, c); }
+mat3 ry(float a) { float c = cos(a), s = sin(a); return mat3(c, 0, -s, 0, 1, 0, s, 0, c); }
+void main() {
+  float sp = aK.y; vL = aPos - vec3(0., .5, 0.); vD = length(aF.xz);
+  vec3 p = ry(uT * sp * .7 + aF.w) * rx(uT * sp + aF.w) * vL * aK.x * uSize;
+  vec3 c = aF.xyz + vec3(0., sin(uT * (.55 + sp) + aF.w) * .22 + uPulse * .45, 0.);
+  gl_Position = uVP * uRoot * vec4(c + p, 1.);
+}`, `#version 300 es
+precision highp float; in vec3 vL; in float vD; uniform vec3 uCore; uniform float uPulse; out vec4 o;
+void main() {
+  vec3 e = abs(vL); float mid = e.x + e.y + e.z - max(e.x, max(e.y, e.z)) - min(e.x, min(e.y, e.z));
+  float edge = smoothstep(.34, .47, mid);                        // 只亮棱线
+  o = vec4(uCore * (.05 + edge * .8 + uPulse * .3) * (1. - smoothstep(9., 12., vD)), 1.);
+}`);
+const NF = 70, fdat = new Float32Array(NF * 4), fk = new Float32Array(NF * 2);
+for (let i = 0; i < NF; i++) {
+  const ang = i / NF * Math.PI * 10 + Math.sin(i * 12.9898) * .7, rad = 2.6 + ((i * 37) % 62) / 62 * 7.5;
+  fdat.set([Math.cos(ang) * rad, 2 + ((i * 17) % 19) / 19 * 3.4, Math.sin(ang) * rad, i * .73], i * 4);
+  fk.set([.75 + ((i * 11) % 9) * .05, .18 + ((i * 7) % 10) * .035], i * 2);
+}
+const fltVao = gl.createVertexArray(); gl.bindVertexArray(fltVao);
+gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf); attr(0, 3, 24, 0);
+vbuf(fdat); attr(2, 4, 16, 0, 1); vbuf(fk); attr(3, 2, 8, 0, 1);
+
+// ---- ③ 粒子：星空、封面色的粒子云、火花、流星尾迹、其余四种效果 ----
+const PTS = prog(`#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aC;
+uniform mat4 uVP; uniform float uPx;
+out vec3 vC; out float vF;
+void main() {
+  vec4 c = uVP * vec4(aP, 1.); gl_Position = c;
+  gl_PointSize = clamp(aC.a * uPx / c.w, 1., 40.);
+  vC = aC.rgb; vF = smoothstep(.25, 1.2, c.w);
+}`, `#version 300 es
+precision highp float;
+in vec3 vC; in float vF; out vec4 o;
+void main() { vec2 q = gl_PointCoord * 2. - 1.; float d = dot(q, q); if (d > 1.) discard; o = vec4(vC * exp(-d * 3.2) * vF, 1.); }`);
+const NS = 2600, NNEB = 6000, NSP = 900, MAXP = NS + NNEB + NSP + NP + 40;
+const PT = new Float32Array(MAXP * 7); let np = 0;
+const ptBuf = vbuf(PT, gl.DYNAMIC_DRAW);
+const ptVao = gl.createVertexArray(); gl.bindVertexArray(ptVao); gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf); attr(0, 3, 28, 0); attr(1, 4, 28, 12);
+function pp(x, y, z, r, g, b, s) { const o = np * 7; PT[o] = x; PT[o + 1] = y; PT[o + 2] = z; PT[o + 3] = r; PT[o + 4] = g; PT[o + 5] = b; PT[o + 6] = s; np++; }
+const stars = new Float32Array(NS * 5);
+for (let i = 0; i < NS; i++) {
+  let x, y, z, l; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; l = Math.hypot(x, y, z); } while (l > 1 || l < .1 || y / l < -.2);
+  const r = 22 + Math.random() * 26; stars.set([x / l * r, y / l * r, z / l * r, .04 + Math.random() ** 3 * .14, Math.random()], i * 5);
+}
+// 封面粒子云：每颗粒子取封面上一个像素的颜色，铺在地形上空，跟着地形一起转
+const neb = new Float32Array(NNEB * 7);   // 半径, 角度, 高度, 尺寸, 随机, 封面取色位置, 角速度
+for (let i = 0; i < NNEB; i++) {
+  const r = Math.sqrt(Math.random()) * 11.5;
+  neb.set([r, Math.random() * Math.PI * 2, .3 + Math.random() ** 1.8 * 6, .025 + Math.random() ** 2 * .06, Math.random(), coverAt(Math.random(), Math.random()), (.02 + Math.random() * .05) / (1 + r * .15)], i * 7);
+}
+const spk = { x: new Float32Array(NSP), y: new Float32Array(NSP), z: new Float32Array(NSP), vx: new Float32Array(NSP), vy: new Float32Array(NSP), vz: new Float32Array(NSP), life: new Float32Array(NSP), max: new Float32Array(NSP), local: new Uint8Array(NSP), size: new Float32Array(NSP) };
+let spkNext = 0;
+function spark(x, y, z, vx, vy, vz, life, size, local) {
+  const i = spkNext = (spkNext + 1) % NSP;
+  spk.x[i] = x; spk.y[i] = y; spk.z[i] = z; spk.vx[i] = vx; spk.vy[i] = vy; spk.vz[i] = vz; spk.max[i] = spk.life[i] = life; spk.size[i] = size; spk.local[i] = local ? 1 : 0;
+}
+function spawnSparks(amp) {
+  const n = Math.round((preset === 0 ? 14 : 50) + amp * (preset === 0 ? 20 : 90));
+  for (let c = 0; c < n; c++) {
+    if (preset === 0) {
+      const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * 4;
+      spark(Math.cos(a) * d, .3 + Math.random() * .6, Math.sin(a) * d, (Math.random() - .5) * .5, .6 + Math.random() * 1.6 * amp, (Math.random() - .5) * .5, .8 + Math.random(), .03, true);
+    } else {
+      let x, y, z, l; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; l = Math.hypot(x, y, z); } while (l > 1 || l < .1);
+      const sp = (1 + Math.random() * 2.4) * amp; x /= l; y /= l; z /= l;
+      spark(x * 1.4, y * 1.4, z * 1.4, x * sp, y * sp, z * sp, 1.1 + Math.random() * 1.4, .035, false);
+    }
+  }
+}
+// 流星：强拍时偶尔从天上砸下来，落地激起白色涟漪
+const mets = []; let lastMet = -9;
+function addMeteor(s) {
+  if (sonicT - lastMet < .6) return; lastMet = sonicT;
+  const a = Math.random() * 6.283, d = Math.random() * 4.5;
+  mets.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, y: 9 + Math.random() * 3, v: 7 + Math.random() * 3 + s * 6, s });
+}
+
+
+// ================= 矩阵 =================
+const M4 = {
+  persp(fy, asp, n, f) { const t = 1 / Math.tan(fy / 2), m = new Float32Array(16); m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f); return m; },
+  mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
+  look(e, t) {
+    let z = [e[0] - t[0], e[1] - t[1], e[2] - t[2]], l = Math.hypot(...z); z = z.map(v => v / l);
+    let x = [z[2], 0, -z[0]]; l = Math.hypot(...x) || 1; x = x.map(v => v / l);
+    const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return Float32Array.of(x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -d(x, e), -d(y, e), -d(z, e), 1);
+  },
+  model(p, rx, ry) { // 先绕 y 转、再绕 x 倾斜、最后平移
+    const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+    return Float32Array.of(cy, sx * sy, -cx * sy, 0, 0, cx, sx, 0, sy, -sx * cy, cx * cy, 0, p[0], p[1], p[2], 1);
+  },
+};
+
+// ================= 镜头与手势：场景一直缓慢自转；拖动是轻推，松手慢慢停下 =================
+const VIEWS = [
+  { dist: 20, pitch: .27, target: [0, 1.1, 0] },
+  { dist: 8, pitch: .85, target: [0, 0, .3] },
+  { dist: 5.5, pitch: .04, target: [0, 0, -4] },
+  { dist: 8.5, pitch: .22, target: [0, 0, 0] },
+  { dist: 8.8, pitch: .62, target: [0, 0, 0] },
+];
+const cam = { yaw: 0, pitch: VIEWS[0].pitch, dist: VIEWS[0].dist, tgt: [...VIEWS[0].target], vy: 0, vp: 0, reset: 0, eye: [0, 0, 1] };
+let rootYaw = 0;     // 场景自转角（音域回响转地形本身，其余效果转镜头）
+function resetView() { cam.reset = 1.4; cam.vy = cam.vp = 0; }
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function updateCam(dt) {
+  const v = VIEWS[preset];
+  if (cam.reset > 0) {
+    cam.reset -= dt; const k = 1 - Math.pow(.015, dt);
+    cam.yaw += Math.atan2(Math.sin(-cam.yaw), Math.cos(-cam.yaw)) * k; cam.pitch += (v.pitch - cam.pitch) * k; cam.dist += (v.dist - cam.dist) * k;
+    for (let i = 0; i < 3; i++) cam.tgt[i] += (v.target[i] - cam.tgt[i]) * k;
+  }
+  if (!drag.on) { cam.yaw += cam.vy * dt; cam.pitch += cam.vp * dt; const f = Math.pow(.02, dt); cam.vy *= f; cam.vp *= f; }
+  // 一直缓慢自转；拖动时放慢
+  const spinRate = (playing ? .1 : .04) * (drag.on ? .3 : 1);
+  if (preset === 0) rootYaw += dt * spinRate; else if (cam.reset <= 0) cam.yaw += dt * spinRate * .8;
+  cam.pitch = clamp(cam.pitch, -.05, 1.3); cam.dist = clamp(cam.dist, v.dist * .55, v.dist * 1.8);
+}
+const sp = document.querySelector('.spacer'); sp.style.touchAction = 'none';
+const drag = { on: false, pts: new Map(), moved: 0, pinch: 0, lt: 0 };
+const pinchD = () => { const [a, b] = [...drag.pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+sp.addEventListener('pointerdown', e => {
+  sp.setPointerCapture(e.pointerId); drag.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag.on = true; drag.lt = performance.now();
+  if (drag.pts.size === 1) drag.moved = 0; if (drag.pts.size === 2) drag.pinch = pinchD();
+  cam.vy = cam.vp = 0; cam.reset = 0;
+});
+sp.addEventListener('pointermove', e => {
+  const p = drag.pts.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y, now2 = performance.now(), dts = Math.max(.008, (now2 - drag.lt) / 1000);
+  p.x = e.clientX; p.y = e.clientY; drag.lt = now2; drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (drag.pts.size === 1) {
+    const ry = -dx * .002, rp = dy * .0012;             // 拖满一屏宽约转 45°
+    cam.yaw += ry; cam.pitch += rp; cam.vy = cam.vy * .6 + ry / dts * .4; cam.vp = cam.vp * .6 + rp / dts * .4;
+  } else if (drag.pts.size === 2) { const d = pinchD(); if (drag.pinch) cam.dist *= drag.pinch / d; drag.pinch = d; }
+});
+const ptrUp = e => {
+  drag.pts.delete(e.pointerId); if (!drag.pts.size) drag.on = false; drag.pinch = drag.pts.size === 2 ? pinchD() : 0;
+  if (performance.now() - drag.lt > 80) cam.vy = cam.vp = 0;   // 停住再松手就不甩
+  cam.vy = clamp(cam.vy, -.4, .4); cam.vp = clamp(cam.vp, -.2, .2);
+};
+sp.addEventListener('pointerup', ptrUp); sp.addEventListener('pointercancel', ptrUp);
+sp.addEventListener('wheel', e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * .0006); }, { passive: false });
+sp.addEventListener('click', () => { if (drag.moved > 6) return; immManual = !phone.classList.contains('imm'); applyImm(); });
+sp.addEventListener('dblclick', resetView);
+
+// ================= 律动 =================
+const flashEl = document.getElementById('flash');
+const hits = [], ripples = [];
+const ease = x => x * x * (3 - 2 * x);
+// 冲击包络：30ms 上升 → 60ms 保持 → 450ms 回落（爆发 900ms）
+function envAt(h, t) {
+  const a = .03, hold = .06, rel = h.drop ? .9 : .45, l = t - h.start;
+  if (l < 0) return 0; if (l < a) return ease(l / a); if (l < a + hold) return 1; if (l < a + hold + rel) return 1 - ease((l - a - hold) / rel); return -1;
+}
+const dyn = { avg: .15, peak: .4, low: 0, high: 0 };
+const follow = (cur, next, up, down) => cur + (next - cur) * (next > cur ? up : down);
+let flow = 0, spin = 0, vinylSpin = 0, lastFrame = performance.now(), immT = 0, sonicT = 0, floatPulse = 0;
+function fireBeats(t) {
+  while (beatCursor < beats.length && beats[beatCursor].t <= t + .005) {
+    const b = beats[beatCursor++];
+    if (t - b.t > .25) continue;
+    const amp = b.drop ? 1.4 : .45 + b.s * .55;
+    hits.push({ start: b.t, amp, drop: b.drop }); ripples.push({ start: b.t, s: amp });
+    if (b.drop) ripples.push({ start: b.t + .18, s: amp * .7 });
+    const a = Math.random() * 6.283, d = Math.random() * 3.5;
+    addRipple(Math.cos(a) * d, Math.sin(a) * d, amp * 1.1, false);
+    if (b.drop || (amp > .9 && Math.random() < .35)) addMeteor(Math.min(.9, amp * .6));
+    spawnSparks(amp);
+  }
+}
+function rippleZ(dd, t, speed) {
+  let z = 0;
+  for (const rp of ripples) {
+    const age = t - rp.start; if (age < 0) continue;
+    const env = Math.min(1, age / .03) * (1 - ease(Math.min(1, age / 2)));
+    const bulge = Math.exp(-dd * dd / (2 * (.2 + age * .4) ** 2)) * (1 - ease(Math.min(1, age / .4)));
+    const ring = Math.exp(-(((dd - age * speed) / (.1 + age * .12)) ** 2));
+    z += (bulge * .4 + ring * .26) * env * rp.s;
+  }
+  return Math.min(z, .7);
+}
+// 八个频段：超低 / 低 / 中低 / 中 / 中高 / 临场 / 明亮 / 空气感，各自按最近的峰值归一化
+const BANDS = [[20, 60], [60, 250], [250, 500], [500, 2000], [2000, 4000], [4000, 6000], [6000, 12000], [12000, 20000]];
+const bandV = new Float32Array(8), bandPk = new Float32Array(8).fill(60), bandS = new Float32Array(8); let lastSn = false;
+function readBands(dt) {
+  const hz = (ctx ? ctx.sampleRate : 48000) / 2 / freq.length, k = 1 - Math.exp(-12 * dt);
+  for (let b = 0; b < 8; b++) {
+    if (analyser && playing) {
+      const lo = Math.max(1, Math.round(BANDS[b][0] / hz)), hi = Math.max(lo + 1, Math.min(freq.length, Math.round(BANDS[b][1] / hz)));
+      let s = 0; for (let i = lo; i < hi; i++) s += freq[i]; s /= hi - lo;
+      bandPk[b] = Math.max(s, bandPk[b] * .997, 40); bandV[b] = clamp((s - bandPk[b] * .3) / (bandPk[b] * .7), 0, 1);
+    } else bandV[b] = 0;
+    bandS[b] += (bandV[b] - bandS[b]) * k;
+  }
+  const sn = bandV[5] > .6 || bandV[6] > .62;     // 军鼓、镲片这类亮的声音：外圈激起白色细涟漪
+  if (sn && !lastSn && Math.random() < .5) { const a = Math.random() * 6.283, d = 2 + Math.random() * 7; addRipple(Math.cos(a) * d, Math.sin(a) * d, (bandV[5] + bandV[6]) * .9, true); }
+  lastSn = bandV[5] > .42 || bandV[6] > .45;
+}
+
+// ================= 每帧 =================
+function frame(ms) {
+  const dt = Math.min(.05, (ms - lastFrame) / 1000); lastFrame = ms;
+  const t = now();
+  let bass = 0, high = 0;
+  if (analyser && playing) {
+    analyser.getByteFrequencyData(freq);
+    let a = 0; for (let i = 1; i < 10; i++) a += freq[i]; bass = a / 9 / 255;
+    a = 0; for (let i = 120; i < 600; i++) a += freq[i]; high = a / 480 / 255;
+    fireBeats(t);
+  }
+  dyn.avg = follow(dyn.avg, bass, .01, .004); dyn.peak = Math.max(.25, dyn.peak * .999, bass);
+  const lift = Math.min(1, Math.max(0, (bass - dyn.avg * .8) / Math.max(.15, dyn.peak - dyn.avg * .8)));
+  dyn.low = follow(dyn.low, playing ? lift : 0, .06, .02);
+  dyn.high = follow(dyn.high, playing ? high : 0, .1, .04);
+  let punch = 0, dropping = 0;
+  for (let i = hits.length - 1; i >= 0; i--) {
+    const v = envAt(hits[i], t); if (v < 0) { hits.splice(i, 1); continue; }
+    punch = Math.max(punch, v * hits[i].amp); if (hits[i].drop) dropping = Math.max(dropping, v);
+  }
+  for (let i = ripples.length - 1; i >= 0; i--) if (t - ripples[i].start > 2 || t < ripples[i].start - .5) ripples.splice(i, 1);
+  flashEl.style.opacity = Math.min(1, punch * .25 + dropping * .3);
+  const run = playing ? 1 : .25;
+  flow += dt * (.05 + dyn.low * .05 + punch * .35) * run;
+  spin += dt * (.12 + punch * .5) * run;
+  vinylSpin += dt * (33.3 / 60 * Math.PI * 2 * .35) * run;
+  sonicT += dt * (playing ? 1 : .35);
+  floatPulse += (Math.min(1, punch) - floatPulse) * (1 - Math.exp(-14 * dt));
+  immT = follow(immT, phone.classList.contains('imm') ? 1 : 0, .06, .06);
+  readBands(dt); updateCam(dt);
+  if (gl) render(t, dt, punch);
+  const d = duration(), p = d ? Math.min(1, t / d) : 0;
+  document.getElementById('fill').style.width = p * 100 + '%'; document.getElementById('knob').style.left = p * 100 + '%';
+  document.getElementById('cur').textContent = fmt(t); document.getElementById('dur').textContent = fmt(d);
+  renderLyrics(false);
+  requestAnimationFrame(frame);
+}
+
+function render(t, dt, punch) {
+  // 镜头：沉浸时稍微拉近，画面中心从屏幕上方 28% 处移到 42% 处
+  const dist = cam.dist * (1 - immT * .14) * (1 - punch * .02), cp = Math.cos(cam.pitch);
+  const eye = cam.eye = [cam.tgt[0] + dist * cp * Math.sin(cam.yaw), cam.tgt[1] + dist * Math.sin(cam.pitch), cam.tgt[2] + dist * cp * Math.cos(cam.yaw)];
+  const P = M4.persp(50 * Math.PI / 180, W / H, .1, 140); P[9] = -(.44 - immT * .28);
+  const VP = M4.mul(P, M4.look(eye, cam.tgt));
+  const root = M4.model([0, 0, 0], 0, rootYaw), rc = Math.cos(rootYaw), rs = Math.sin(rootYaw);
+  const toWorld = (x, z) => [rc * x + rs * z, -rs * x + rc * z];
+  gl.bindFramebuffer(gl.FRAMEBUFFER, msFbo); gl.viewport(0, 0, W, H);
+  const bg = preset === 0 ? pal.base1 : [.016, .015, .024];
+  // 清深度前必须打开深度写入：上一帧最后是关着的，不打开的话深度清不掉，地形会被旧深度挡住、越来越少
+  gl.depthMask(true); gl.clearColor(bg[0] * .7, bg[1] * .7, bg[2] * .7, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  // 先拼好所有粒子：[0, nBack) 是星空（在地形后面），之后是前景粒子
+  np = 0;
+  const tw = tint;
+  for (let i = 0; i < NS; i++) {
+    const o = i * 5, sd = stars[o + 4], b = (.4 + .5 * Math.sin(t * (.6 + sd * 2.5) + sd * 40)) * .8;
+    const [x, z] = toWorld(stars[o], stars[o + 2]);
+    pp(x, stars[o + 1], z, b * (.8 + tw[0] * .2), b * (.85 + tw[1] * .15), b, stars[o + 3] * (1 + punch * .2));
+  }
+  const nBack = np;
+  if (preset === 0) {
+    for (let i = 0; i < NNEB; i++) {
+      const o = i * 7; neb[o + 1] += dt * neb[o + 6] * (playing ? 1 : .3);
+      const r = neb[o], a = neb[o + 1], sd = neb[o + 4], co = neb[o + 5];
+      const y = neb[o + 2] + Math.sin(sonicT * .4 + sd * 20) * .15 + bandS[1] * .25 * (1 - neb[o + 2] / 7);
+      const [x, z] = toWorld(Math.cos(a) * r, Math.sin(a) * r);
+      const fade = 1 - clamp((r - 8) / 3.5, 0, 1), b = (.22 + sd * .35 + bandS[6] * .25 + punch * .12) * fade;
+      const ci = co / 4 * 3; pp(x, y, z, cbr[ci] * b + .03, cbr[ci + 1] * b + .03, cbr[ci + 2] * b + .04, neb[o + 3]);
+    }
+    for (let i = mets.length - 1; i >= 0; i--) {
+      const m = mets[i]; m.y -= m.v * dt;
+      if (m.y <= 0) {
+        addRipple(m.x, m.z, Math.min(1.3, m.s * 1.4), true);
+        for (let c = 0; c < 14; c++) spark(m.x, .2, m.z, (Math.random() - .5) * 2, 1.5 + Math.random() * 3, (Math.random() - .5) * 2, .5 + Math.random() * .5, .04, true);
+        mets.splice(i, 1); continue;
+      }
+      if (Math.random() < .8) spark(m.x + (Math.random() - .5) * .1, m.y, m.z + (Math.random() - .5) * .1, 0, .3, 0, .45, .035, true);
+      const [x, z] = toWorld(m.x, m.z); pp(x, m.y, z, 1.4, 1.3, 1.2, .14);
+    }
+  }
+  for (let i = 0; i < NSP; i++) {
+    if (spk.life[i] <= 0) continue;
+    spk.life[i] -= dt; const dr = 1 - 1.2 * dt;
+    spk.vy[i] -= 1.1 * dt; spk.vx[i] *= dr; spk.vy[i] *= dr; spk.vz[i] *= dr;
+    spk.x[i] += spk.vx[i] * dt; spk.y[i] += spk.vy[i] * dt; spk.z[i] += spk.vz[i] * dt;
+    const a = Math.max(0, spk.life[i] / spk.max[i]) * 1.2;
+    const [x, z] = spk.local[i] ? toWorld(spk.x[i], spk.z[i]) : [spk.x[i], spk.z[i]];
+    pp(x, spk.y[i], z, a * (.6 + pal.hi[0] * .4), a * (.6 + pal.hi[1] * .4), a * (.6 + pal.hi[2] * .4), spk.size[i]);
+  }
+  if (preset === 1) silk(t, punch); else if (preset === 2) tunnel(t, punch); else if (preset === 3) orbit(t, punch); else if (preset === 4) vinyl(t, punch);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PT, 0, np * 7);
+  gl.useProgram(PTS.p); gl.uniformMatrix4fv(PTS.u.uVP, false, VP); gl.uniform1f(PTS.u.uPx, H / (2 * Math.tan(25 * Math.PI / 180)));
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+  gl.bindVertexArray(ptVao); gl.drawArrays(gl.POINTS, 0, nBack);
+
+  if (preset === 0) {
+    // 地形
+    gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(TER.p); const u = TER.u;
+    gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uRoot, false, root);
+    const pn = Math.min(1, punch);
+    gl.uniform1f(u.uS, CS); gl.uniform1f(u.uT, sonicT); gl.uniform1f(u.uAmp, 1);
+    gl.uniform1f(u.uSub, bandS[0] * .25 + pn * 1.0); gl.uniform1f(u.uBass, bandS[1] * .3 + pn * .85);
+    gl.uniform1f(u.uLM, bandS[2]); gl.uniform1f(u.uMid, bandS[3]); gl.uniform1f(u.uHM, bandS[4]);
+    const lowSum = bandS[0] + bandS[1] + bandS[2] + bandS[3], highSum = bandS[5] + bandS[6] + bandS[7];
+    gl.uniform1f(u.uEn, (lowSum + highSum) / 7); gl.uniform1f(u.uPres, bandS[5]); gl.uniform1f(u.uAir, bandS[7]);
+    gl.uniform1f(u.uWarmth, lowSum / Math.max(.001, lowSum + highSum)); gl.uniform1f(u.uGlow, 1.25);
+    gl.uniform3fv(u.uBase1, pal.base1); gl.uniform3fv(u.uBase2, pal.base2); gl.uniform3fv(u.uCore, pal.core); gl.uniform3fv(u.uEdge, pal.edge);
+    gl.uniform3fv(u.uWarm, pal.warm); gl.uniform3fv(u.uHi, pal.hi); gl.uniform3fv(u.uRipC, mix3(pal.hi, [1, 1, 1], .1));
+    for (let i = 0; i < 8; i++) {
+      const r = rips[i], age = sonicT - r.start, on = r.s > .001 && age >= 0 && age < 4.8;
+      const s = on ? r.s * (1 - ease(clamp((age - 2.1) / 2.7, 0, 1))) : 0;
+      ripU.set([r.x, r.z, r.start, on ? (r.white ? -s : s) : 0], i * 4);
+    }
+    gl.uniform4fv(u['uRip[0]'], ripU);
+    gl.bindVertexArray(terVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, NV);
+    // 漂浮小方块
+    gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(FLT.p); gl.uniformMatrix4fv(FLT.u.uVP, false, VP); gl.uniformMatrix4fv(FLT.u.uRoot, false, root);
+    gl.uniform1f(FLT.u.uT, sonicT); gl.uniform1f(FLT.u.uPulse, floatPulse); gl.uniform1f(FLT.u.uSize, .07 + floatPulse * .2);
+    gl.uniform3fv(FLT.u.uCore, pal.core);
+    gl.bindVertexArray(fltVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, NF);
+  }
+  // 前景粒子
+  gl.useProgram(PTS.p); gl.bindVertexArray(ptVao); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE);
+  gl.drawArrays(gl.POINTS, nBack, np - nBack);
+  postProcess(sonicT, preset === 0 ? 1.15 : .9);
+}
+
+const ptCover = (x, y, z, o, br, s) => { const i = o / 4 * 3; pp(x, y, z, cbr[i] * br, cbr[i + 1] * br, cbr[i + 2] * br, s); };
+const RND = new Float32Array(NP); for (let i = 0; i < NP; i++) RND[i] = Math.random();
+// 丝绸：封面铺成一块布，冲击时中心隆起、环向外扩散
+function silk(t, punch) {
+  const tt = t * .5;
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+    const k = j * G + i, x = (i / (G - 1)) * 2 - 1, y = (j / (G - 1)) * 2 - 1;
+    let z = rippleZ(Math.hypot(x, y - .1), t, 1.5) + Math.sin(x * 2.1 + tt) * Math.cos(y * 1.7 - tt * .8) * (.04 + dyn.low * .1);
+    const br = Math.max(.15, .9 + z * 1.8 + punch * .3 + (RND[k] > .985 ? dyn.high * 1.5 : 0));
+    ptCover(x * 2.3, z * 2.2, y * 2.3, k * 4, br, .026);
+  }
+}
+// 隧道：封面卷成圆筒朝镜头流过来，冲击时管壁收紧
+function tunnel(t, punch) {
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+    const u = i / G, v = j / G, ang = u * Math.PI * 2 + spin, fl = (v + flow) % 1, z = -18 + fl * 20;
+    const r = 1.9 - punch * .32 - dyn.low * .1 + Math.sin(ang * 5 + z * 1.4 + t * 2) * .05 * (.4 + dyn.high);
+    const br = Math.max(.06, .15 + fl * fl * 1.0 + punch * .3);
+    ptCover(Math.cos(ang) * r, Math.sin(ang) * r, z, coverAt(u, fl), br, .028);
+  }
+}
+// 星球：封面包成球缓缓自转，冲击时膨胀、表面隆起；朝镜头那面更亮
+function orbit(t, punch) {
+  const R = 1.35 * (1 + punch * .14 + dyn.low * .04), e = cam.eye, el = Math.hypot(...e);
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+    const k = j * G + i, u = i / G, v = j / (G - 1), th = u * Math.PI * 2 + spin * .6, ph = (v - .5) * Math.PI;
+    const r = R + Math.sin(th * 3 + t * 1.1) * Math.cos(ph * 4 - t * 1.3) * (.03 + punch * .17) + (RND[k] - .5) * punch * .09;
+    const nx = Math.cos(ph) * Math.cos(th), ny = -Math.sin(ph), nz = Math.cos(ph) * Math.sin(th);
+    const facing = ((nx * e[0] + ny * e[1] + nz * e[2]) / el + 1) / 2;
+    ptCover(nx * r, ny * r, nz * r, coverAt(u, v), Math.max(.05, .1 + facing * facing * .95 + punch * .25 * facing), .022);
+  }
+}
+// 黑胶：中间是封面，外圈是唱片纹路
+function vinyl(t, punch) {
+  const cs = Math.cos(vinylSpin), sn = Math.sin(vinylSpin), coverR = .44, sc = 2.3 * (1 + punch * .03);
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+    const px0 = (i / (G - 1)) * 2 - 1, py0 = (j / (G - 1)) * 2 - 1, d = Math.hypot(px0, py0); if (d > 1) continue;
+    const x = (px0 * cs - py0 * sn) * sc, z = (px0 * sn + py0 * cs) * sc, y = (d > coverR ? rippleZ(d - coverR, t, 1.1) * .3 : punch * .03) * sc;
+    if (d <= coverR) ptCover(x, y, z, coverAt(px0 / (coverR * 2) + .5, py0 / (coverR * 2) + .5), .9 + punch * .15, .024);
+    else {
+      const groove = .5 + .5 * Math.sin((d - coverR) * 95), rim = Math.exp(-(((d - .975) / .02) ** 2)), lab = Math.exp(-(((d - coverR) / .015) ** 2));
+      const g = .2 + groove * .16 + y * .8 + (rim + lab) * (.6 + punch * .5);
+      pp(x, y, z, g, g * .97, g * .94, .018);
+    }
+  }
+}
+if (!gl) document.getElementById('busy').textContent = '这个浏览器不支持 WebGL2，换 Chrome / Edge 打开';
+demoCover();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

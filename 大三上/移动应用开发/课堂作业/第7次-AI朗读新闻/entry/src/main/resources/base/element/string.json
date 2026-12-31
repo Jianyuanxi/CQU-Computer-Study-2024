@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "AI 联网整理今日热点并朗读"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "耳闻目睹：看新闻 + 听新闻"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "耳闻目睹"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "本地音乐播放 + 律动可视化"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "本地音乐播放 + 律动可视化"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "声临其境"
+    },
+    { "name": "form_mini", "value": "正在播放" },
+    { "name": "form_mini_desc", "value": "封面、歌名和播放/暂停" },
+    { "name": "form_wide", "value": "播放控制" },
+    { "name": "form_wide_desc", "value": "封面、歌名和上一首/播放/下一首" }
+  ]
+}

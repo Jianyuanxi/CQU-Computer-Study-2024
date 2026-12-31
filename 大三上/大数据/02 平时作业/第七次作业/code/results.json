@@ -1,0 +1,15 @@
+{
+ "speed_note": "需要说明的是，qwen3-vl:8b 并不响应 think=False，仍会在回复正文里先写一段 <think>…</think> 推理再给出 JSON。好在模型配置中保留了 extract_reasoning=True，框架会把推理部分剥离成单独的 reasoning 块，传给 Action 的正文只剩 JSON，解析不受影响（图 5 中的 _sensory_write_event 即框架记录的推理内容）。调整后，Ollama 处理单个请求约 20～50 秒，比第三次明显加快。",
+ "summary": "第五次提交的作业读入 20 条评论，Agent 发出 20 次模型请求、收到 20 次模型回复，最终输出 19 条结构化结果（图 6）。评分分布为：5 分 14 条、4 分 1 条、2 分 2 条、1 分 2 条。由于两个异步线程同时等待模型、且按商品 id 分区，输出顺序与输入顺序并不一致（例如第 20 条评论先于第 4 条输出），但同一商品的评论保持先后顺序。每条评论从进入 Agent 到输出耗时 14～280 秒，平均约 128 秒，其中大部分是在排队等待本地模型。剩下的 1 条（第 3 条评论）未能输出，作业最终状态为 FAILED（图 7），原因在后文分析。",
+ "table": [
+  ["Did not fit well. Was not comfortable. Switched to …", "1", "did not fit well; not comfortable", "正确"],
+  ["The material is real then hope they don't fall apart. to expensive …", "2", "durability concerns; poor value for money", "正确，两条原因都对"],
+  ["Fit is fine, but not much cushioning in the footbed … developed a blister", "2", "insufficient cushioning … leading to blisters", "合理，评 2～3 分均可"],
+  ["I wear them for Zumba and my heel slips on turns … so cute and comfy", "4", "heel slips on turns during Zumba", "正确，抓住了唯一缺点"],
+  ["The magazine was already damaged … the whole book was wet!（第 19 条）", "1", "shipping damage", "正确，并调用了通知物流工具"],
+  ["The magazine was already damaged … the whole book was wet!（第 3 条）", "—", "无输出", "工具调用陷入循环，失败"],
+  ["comfy fit", "5", "（空）", "正确"],
+  ["second pair. Comfortable and great for people with bunion issues …", "5", "（空）", "正确"]
+ ],
+ "check": "人工逐条核对 19 条输出：评分方向全部正确，差评都给出了贴切的原因，好评按提示词要求返回空原因列表；第 19 条运输损坏评论还按设计调用了 notify_shipping_manager 工具。问题出在第 3 条评论上：它和第 19 条内容完全相同，第 19 条只调用 1 次工具就给出了结果，第 3 条却陷入循环，连续发出 11 次工具调用，最终回复超出 4096 的上下文被截断（finish_reason='length'），经框架重试后仍失败，作业随之停止。更值得注意的是，每次重试都会重新执行工具，TaskManager 中共打印了 17 次针对该商品的“运输问题”通知（图 6 末尾）。如果这个工具是真实的发短信或建工单接口，物流负责人就会收到 17 条重复通知。这说明：同样的输入，小模型的行为并不确定；而框架的重试只保证“再试一次”，并不保证外部动作只执行一次，调用外部系统的工具必须自己做幂等（例如以评论 id 去重），并限制单条记录的工具调用次数。"
+}

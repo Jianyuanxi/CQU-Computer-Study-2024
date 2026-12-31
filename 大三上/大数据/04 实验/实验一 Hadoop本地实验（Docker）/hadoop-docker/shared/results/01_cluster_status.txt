@@ -1,0 +1,107 @@
+
+==================== 守护进程（jps） ====================
+
+$ jps
+1009 NodeManager
+1428 JobHistoryServer
+856 ResourceManager
+569 SecondaryNameNode
+2122 Jps
+349 DataNode
+173 NameNode
+
+==================== HDFS 集群报告 ====================
+
+$ hdfs dfsadmin -report
+Configured Capacity: 1081101176832 (1006.85 GB)
+Present Capacity: 1015622230016 (945.87 GB)
+DFS Remaining: 1015288860672 (945.56 GB)
+DFS Used: 333369344 (317.93 MB)
+DFS Used%: 0.03%
+Replicated Blocks:
+	Under replicated blocks: 0
+	Blocks with corrupt replicas: 0
+	Missing blocks: 0
+	Missing blocks (with replication factor 1): 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+Erasure Coded Block Groups: 
+	Low redundancy block groups: 0
+	Block groups with corrupt internal blocks: 0
+	Missing block groups: 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+
+-------------------------------------------------
+Live datanodes (1):
+
+Name: 127.0.0.1:9866 (localhost)
+Hostname: localhost
+Decommission Status : Normal
+Configured Capacity: 1081101176832 (1006.85 GB)
+DFS Used: 333369344 (317.93 MB)
+Non DFS Used: 10486591488 (9.77 GB)
+DFS Remaining: 1015288860672 (945.56 GB)
+DFS Used%: 0.03%
+DFS Remaining%: 93.91%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Sat Oct 17 12:11:28 UTC 2026
+Last Block Report: Sat Oct 17 12:10:34 UTC 2026
+Num of Blocks: 116
+
+
+
+==================== HDFS 空间 ====================
+
+$ hdfs dfs -df -h /
+Filesystem                 Size     Used  Available  Use%
+hdfs://localhost:9000  1006.9 G  317.9 M    945.6 G    0%
+
+==================== YARN 节点与队列 ====================
+
+$ yarn node -list -all
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:11:30,678 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+Total Nodes:1
+         Node-Id	     Node-State	Node-Http-Address	Number-of-Running-Containers
+    hadoop:42623	        RUNNING	      hadoop:8042	                           0
+
+$ yarn queue -status default
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:11:31,323 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+Queue Information : 
+Queue Name : default
+	State : RUNNING
+	Capacity : 100.00%
+	Current Capacity : .00%
+	Maximum Capacity : 100.00%
+	Default Node Label expression : <DEFAULT_PARTITION>
+	Accessible Node Labels : *
+	Preemption : disabled
+	Intra-queue Preemption : disabled
+
+==================== Web UI 端口监听（应为 0.0.0.0） ====================
+
+$ bash -c netstat -tlnp | grep -E ':(9870|8088|8042|19888|8090|9000) '
+tcp        0      0 0.0.0.0:9870            0.0.0.0:*               LISTEN      173/java            
+tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN      173/java            
+tcp        0      0 0.0.0.0:19888           0.0.0.0:*               LISTEN      1428/java           
+tcp        0      0 0.0.0.0:8088            0.0.0.0:*               LISTEN      856/java            
+tcp        0      0 0.0.0.0:8090            0.0.0.0:*               LISTEN      1710/python3        
+tcp        0      0 0.0.0.0:8042            0.0.0.0:*               LISTEN      1009/java           
+
+==================== Hadoop 版本 ====================
+
+$ hadoop version
+Hadoop 3.3.6
+Source code repository https://github.com/apache/hadoop.git -r 1be78238728da9266a4f88195058f08fd012bf9c
+Compiled by ubuntu on 2023-06-18T08:22Z
+Compiled on platform linux-x86_64
+Compiled with protoc 3.7.1
+From source with checksum 5652179ad55f76cb287d9c633bb53bbd
+This command was run using /opt/hadoop/share/hadoop/common/hadoop-common-3.3.6.jar

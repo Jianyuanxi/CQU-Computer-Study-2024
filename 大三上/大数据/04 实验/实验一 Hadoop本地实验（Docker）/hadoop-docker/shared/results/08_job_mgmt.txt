@@ -1,0 +1,148 @@
+
+==================== 8.1 所有作业 ====================
+
+$ yarn application -list -appStates ALL
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:37:31,330 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+Total number of applications (application-types: [], states: [NEW, NEW_SAVING, SUBMITTED, ACCEPTED, RUNNING, FINISHED, FAILED, KILLED] and tags: []):6
+                Application-Id	    Application-Name	    Application-Type	      User	     Queue	             State	       Final-State	       Progress	                       Tracking-URL
+application_1792240112545_0006	         ecom-3-topn	           MAPREDUCE	      root	   default	          FINISHED	         SUCCEEDED	           100%	http://hadoop:19888/jobhistory/job/job_1792240112545_0006
+application_1792240112545_0005	    ecom-2-aggregate	           MAPREDUCE	      root	   default	          FINISHED	         SUCCEEDED	           100%	http://hadoop:19888/jobhistory/job/job_1792240112545_0005
+application_1792240112545_0004	   ecom-1-clean-join	           MAPREDUCE	      root	   default	          FINISHED	         SUCCEEDED	           100%	http://hadoop:19888/jobhistory/job/job_1792240112545_0004
+application_1792240112545_0003	         ecom-3-topn	           MAPREDUCE	      root	   default	          FINISHED	         SUCCEEDED	           100%	http://hadoop:19888/jobhistory/job/job_1792240112545_0003
+application_1792240112545_0002	    ecom-2-aggregate	           MAPREDUCE	      root	   default	          FINISHED	         SUCCEEDED	           100%	http://hadoop:19888/jobhistory/job/job_1792240112545_0002
+application_1792240112545_0001	   ecom-1-clean-join	           MAPREDUCE	      root	   default	          FINISHED	         SUCCEEDED	           100%	http://hadoop:19888/jobhistory/job/job_1792240112545_0001
+
+==================== 8.2 单个作业状态：application_1792240112545_0006 ====================
+
+$ yarn application -status application_1792240112545_0006
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:37:33,007 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+2026-10-17 12:37:33,297 INFO conf.Configuration: resource-types.xml not found
+2026-10-17 12:37:33,299 INFO resource.ResourceUtils: Unable to find 'resource-types.xml'.
+Application Report : 
+	Application-Id : application_1792240112545_0006
+	Application-Name : ecom-3-topn
+	Application-Type : MAPREDUCE
+	User : root
+	Queue : default
+	Application Priority : 0
+	Start-Time : 1792240593296
+	Finish-Time : 1792240610851
+	Progress : 100%
+	State : FINISHED
+	Final-State : SUCCEEDED
+	Tracking-URL : http://hadoop:19888/jobhistory/job/job_1792240112545_0006
+	RPC Port : 46305
+	AM Host : hadoop
+	Aggregate Resource Allocation : 54294 MB-seconds, 32 vcore-seconds
+	Aggregate Resource Preempted : 0 MB-seconds, 0 vcore-seconds
+	Log Aggregation Status : SUCCEEDED
+	Diagnostics : 
+	Unmanaged Application : false
+	Application Node Label Expression : <Not set>
+	AM container Node Label Expression : <DEFAULT_PARTITION>
+	TimeoutType : LIFETIME	ExpiryTime : UNLIMITED	RemainingTime : -1seconds
+
+
+==================== 8.3 作业日志（日志聚合后可查，截取前 40 行） ====================
+
+$ bash -c yarn logs -applicationId application_1792240112545_0006 2>/dev/null | head -40
+Container: container_1792240112545_0006_01_000001 on hadoop_33187
+LogAggregationType: AGGREGATED
+=================================================================
+LogType:directory.info
+LogLastModifiedTime:Sat Oct 17 12:36:58 +0000 2026
+LogLength:2294
+LogContents:
+ls -l:
+total 36
+-rw-r--r-- 1 root root  100 Oct 17 12:36 container_tokens
+-rwx------ 1 root root  719 Oct 17 12:36 default_container_executor.sh
+-rwx------ 1 root root  664 Oct 17 12:36 default_container_executor_session.sh
+lrwxrwxrwx 1 root root  104 Oct 17 12:36 job.jar -> /opt/hadoop/tmp/nm-local-dir/usercache/root/appcache/application_1792240112545_0006/filecache/11/job.jar
+lrwxrwxrwx 1 root root  104 Oct 17 12:36 job.xml -> /opt/hadoop/tmp/nm-local-dir/usercache/root/appcache/application_1792240112545_0006/filecache/13/job.xml
+drwxr-xr-x 2 root root 4096 Oct 17 12:36 jobSubmitDir
+-rwx------ 1 root root 4880 Oct 17 12:36 launch_container.sh
+drwx--x--- 2 root root 4096 Oct 17 12:36 tmp
+find -L . -maxdepth 5 -ls:
+    99243      4 drwx--x---   4 root     root         4096 Oct 17 12:36 .
+    99263      4 -rw-r--r--   1 root     root           16 Oct 17 12:36 ./.default_container_executor.sh.crc
+    99274      4 drwxr-xr-x   2 root     root         4096 Oct 17 12:36 ./jobSubmitDir
+    99213      4 -r-x------   1 root     root           40 Oct 17 12:36 ./jobSubmitDir/job.splitmetainfo
+    99222      4 -r-x------   1 root     root          241 Oct 17 12:36 ./jobSubmitDir/job.split
+    99249      4 -rw-r--r--   1 root     root          100 Oct 17 12:36 ./container_tokens
+    99245      4 drwx--x---   2 root     root         4096 Oct 17 12:36 ./tmp
+    99254      4 -rwx------   1 root     root          664 Oct 17 12:36 ./default_container_executor_session.sh
+    99260      4 -rwx------   1 root     root          719 Oct 17 12:36 ./default_container_executor.sh
+    99258      4 -rw-r--r--   1 root     root           16 Oct 17 12:36 ./.default_container_executor_session.sh.crc
+    99250      4 -rw-r--r--   1 root     root           12 Oct 17 12:36 ./.container_tokens.crc
+    99227    232 -r-x------   1 root     root       236850 Oct 17 12:36 ./job.xml
+    99251      8 -rwx------   1 root     root         4880 Oct 17 12:36 ./launch_container.sh
+    99252      4 -rw-r--r--   1 root     root           48 Oct 17 12:36 ./.launch_container.sh.crc
+    99217      4 drwx------   2 root     root         4096 Oct 17 12:36 ./job.jar
+    99220     16 -r-x------   1 root     root        15685 Oct 17 12:36 ./job.jar/job.jar
+broken symlinks(find -L . -maxdepth 5 -type l -ls):
+
+End of LogType:directory.info
+*******************************************************************************
+
+Container: container_1792240112545_0006_01_000001 on hadoop_33187
+
+==================== 8.4 提交一个长作业后杀掉 ====================
+
+$ yarn application -list
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:37:41,222 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+Total number of applications (application-types: [], states: [SUBMITTED, ACCEPTED, RUNNING] and tags: []):1
+                Application-Id	    Application-Name	    Application-Type	      User	     Queue	             State	       Final-State	       Progress	                       Tracking-URL
+application_1792240112545_0007	     QuasiMonteCarlo	           MAPREDUCE	      root	   default	          ACCEPTED	         UNDEFINED	             0%	                                N/A
+
+$ yarn application -kill application_1792240112545_0007
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:37:41,991 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+Killing application application_1792240112545_0007
+2026-10-17 12:37:42,695 INFO impl.YarnClientImpl: Killed application application_1792240112545_0007
+
+$ yarn application -status application_1792240112545_0007
+WARNING: YARN_CONF_DIR has been replaced by HADOOP_CONF_DIR. Using value of YARN_CONF_DIR.
+2026-10-17 12:37:46,250 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+2026-10-17 12:37:46,564 INFO conf.Configuration: resource-types.xml not found
+2026-10-17 12:37:46,568 INFO resource.ResourceUtils: Unable to find 'resource-types.xml'.
+Application Report : 
+	Application-Id : application_1792240112545_0007
+	Application-Name : QuasiMonteCarlo
+	Application-Type : MAPREDUCE
+	User : root
+	Queue : default
+	Application Priority : 0
+	Start-Time : 1792240658898
+	Finish-Time : 1792240662452
+	Progress : 100%
+	State : KILLED
+	Final-State : KILLED
+	Tracking-URL : http://hadoop:8088/cluster/app/application_1792240112545_0007
+	RPC Port : -1
+	AM Host : N/A
+	Aggregate Resource Allocation : 6512 MB-seconds, 3 vcore-seconds
+	Aggregate Resource Preempted : 0 MB-seconds, 0 vcore-seconds
+	Log Aggregation Status : SUCCEEDED
+	Diagnostics : Application application_1792240112545_0007 was killed by user root at 172.19.0.2
+	Unmanaged Application : false
+	Application Node Label Expression : <Not set>
+	AM container Node Label Expression : <DEFAULT_PARTITION>
+	TimeoutType : LIFETIME	ExpiryTime : UNLIMITED	RemainingTime : -1seconds
+
+
+==================== 8.5 MapReduce 作业历史（mapred job） ====================
+
+$ bash -c mapred job -list all 2>/dev/null | head -25
+Total jobs:7
+                  JobId	             JobName	     State	     StartTime	    UserName	       Queue	  Priority	 UsedContainers	 RsvdContainers	 UsedMem	 RsvdMem	 NeededMem	   AM info
+ job_1792240112545_0006	         ecom-3-topn	 SUCCEEDED	 1792240593296	        root	     default	   DEFAULT	            N/A	            N/A	     N/A	     N/A	       N/A	http://hadoop:8088/proxy/application_1792240112545_0006/
+ job_1792240112545_0005	    ecom-2-aggregate	 SUCCEEDED	 1792240566966	        root	     default	   DEFAULT	            N/A	            N/A	     N/A	     N/A	       N/A	http://hadoop:8088/proxy/application_1792240112545_0005/
+ job_1792240112545_0004	   ecom-1-clean-join	 SUCCEEDED	 1792240542563	        root	     default	   DEFAULT	            N/A	            N/A	     N/A	     N/A	       N/A	http://hadoop:8088/proxy/application_1792240112545_0004/
+ job_1792240112545_0003	         ecom-3-topn	 SUCCEEDED	 1792240464853	        root	     default	   DEFAULT	            N/A	            N/A	     N/A	     N/A	       N/A	http://hadoop:8088/proxy/application_1792240112545_0003/
+ job_1792240112545_0002	    ecom-2-aggregate	 SUCCEEDED	 1792240435916	        root	     default	   DEFAULT	            N/A	            N/A	     N/A	     N/A	       N/A	http://hadoop:8088/proxy/application_1792240112545_0002/
+ job_1792240112545_0001	   ecom-1-clean-join	 SUCCEEDED	 1792240407426	        root	     default	   DEFAULT	            N/A	            N/A	     N/A	     N/A	       N/A	http://hadoop:8088/proxy/application_1792240112545_0001/
+ job_1792240112545_0007	     QuasiMonteCarlo	    KILLED	 1792240658898	        root	     default	   DEFAULT	            N/A	            N/A	     N/A	     N/A	       N/A	http://hadoop:8088/cluster/app/application_1792240112545_0007

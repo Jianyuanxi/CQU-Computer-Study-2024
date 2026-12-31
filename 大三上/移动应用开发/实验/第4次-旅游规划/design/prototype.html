@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>行迹 · 界面原型</title>
+<style>
+  :root{
+    --ink:#17302a;        /* 正文墨绿黑 */
+    --ink-2:#4b5f59;      /* 次要文字 */
+    --ink-3:#5f6f69;
+    --pine:#1f6b52;       /* 主色：山青 */
+    --pine-d:#14503c;
+    --pine-t:#e3f0ea;     /* 主色浅底 */
+    --cinnabar:#d1452f;   /* 朱砂：打卡、印章 */
+    --cinnabar-t:#fbe9e5;
+    --amber:#e09a2b;      /* 停留时长 */
+    --amber-t:#fbf0dc;
+    --line:#e3e8e6;
+    --panel:#ffffff;
+    --ground:#f2f5f4;
+    --map-land:#eef1ea;
+    --map-park:#d6e8cf;
+    --map-water:#bfdbe6;
+    --map-road:#ffffff;
+    --map-road-edge:#dcdfd8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  ::selection{background:var(--pine);color:#fff}
+  body{background:#cfd8d4;font-family:"HarmonyOS Sans SC","HarmonyOS Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);padding:40px 32px 56px;font-feature-settings:"tnum"}
+  header.doc{max-width:1600px;margin:0 auto 28px;display:flex;align-items:baseline;gap:20px}
+  header.doc h1{font-size:26px;font-weight:700;letter-spacing:.02em}
+  header.doc p{color:#3d514b;font-size:14px}
+  .row{display:flex;gap:36px;justify-content:center;flex-wrap:wrap;max-width:1700px;margin:0 auto}
+  .col{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .cap{font-size:14px;color:#2c403a;max-width:360px;text-align:center;line-height:1.5}
+  .cap b{display:block;font-size:15px;margin-bottom:2px}
+  .phone{width:360px;height:780px;border-radius:42px;background:#111;padding:9px;box-shadow:0 24px 48px -16px rgba(20,40,34,.45)}
+  .screen{position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;background:var(--ground)}
+  /* 状态栏，叠在地图上方 */
+  .sb{position:absolute;top:0;left:0;right:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:13px;font-weight:600;z-index:20;color:var(--ink)}
+  .sb .r{display:flex;gap:6px;align-items:center}
+  .nav{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:120px;height:4px;border-radius:2px;background:rgba(23,48,42,.55);z-index:30}
+  svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .map{position:absolute;inset:0}
+  /* 顶部浮层 */
+  .topbar{position:absolute;top:44px;left:14px;right:14px;display:flex;gap:10px;z-index:10}
+  .search{flex:1;height:46px;border-radius:23px;background:var(--panel);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--ink-3);font-size:14px;box-shadow:0 6px 16px -6px rgba(23,48,42,.25)}
+  .roundbtn{width:46px;height:46px;border-radius:23px;background:var(--panel);display:grid;place-items:center;color:var(--ink);box-shadow:0 6px 16px -6px rgba(23,48,42,.25)}
+  .fabs{position:absolute;right:14px;display:flex;flex-direction:column;gap:10px;z-index:10}
+  /* 底部面板 */
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:26px 26px 0 0;box-shadow:0 -10px 30px -12px rgba(23,48,42,.3);z-index:12;padding:10px 18px 26px}
+  .grab{width:36px;height:4px;border-radius:2px;background:#d3dbd8;margin:0 auto 12px}
+  .sum{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+  .sum .big{font-size:30px;font-weight:700;letter-spacing:-.01em;line-height:1}
+  .sum .big small{font-size:15px;font-weight:600;margin-left:2px;color:var(--ink-2)}
+  .sum .sub{font-size:12.5px;color:var(--ink-2);margin-top:6px}
+  .pillrow{display:flex;gap:8px}
+  .pill{white-space:nowrap;height:34px;padding:0 13px;border-radius:17px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+  .pill.pine{background:var(--pine);color:#fff}
+  .pill.soft{background:var(--pine-t);color:var(--pine-d)}
+  .pill.red{background:var(--cinnabar-t);color:#b3321d}
+  /* 时间分配条 */
+  .tbar{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px;margin:4px 0 6px}
+  .tbar i{display:block;height:100%}
+  .legend{display:flex;gap:14px;font-size:11.5px;color:var(--ink-2);margin-bottom:12px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .legend span::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c)}
+  /* 站点列表 */
+  .stops{list-style:none;position:relative}
+  .stop{display:flex;gap:12px;align-items:flex-start;position:relative}
+  .stop .dot{width:26px;height:26px;border-radius:13px;background:var(--pine);color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;flex:none;position:relative;z-index:1}
+  .stop .dot.start{background:#fff;color:var(--pine);border:2.5px solid var(--pine)}
+  .stop .body{flex:1;min-width:0;padding-bottom:4px}
+  .stop .name{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .stop .time{font-size:12.5px;color:var(--ink-2);margin-top:2px}
+  .badge{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:10px;background:var(--cinnabar-t);color:#b3321d;font-size:11.5px;font-weight:700}
+  .badge svg{width:12px;height:12px;stroke-width:2.2}
+  .leg{display:flex;align-items:center;gap:8px;margin:2px 0 6px 38px;font-size:12px;color:var(--ink-3)}
+  .leg b{color:var(--pine-d);font-weight:600}
+  .stops::before{content:"";position:absolute;left:12px;top:14px;bottom:20px;border-left:2px dashed #b9cfc6}
+  /* 点击地图弹出的气泡 */
+  .pop{position:absolute;z-index:11;background:var(--panel);border-radius:16px;padding:12px;width:208px;box-shadow:0 12px 28px -10px rgba(23,48,42,.4)}
+  .pop .t{font-size:14px;font-weight:600}
+  .pop .s{font-size:12px;color:var(--ink-2);margin:2px 0 10px}
+  .pop .btns{display:flex;gap:8px}
+  .pop .btns div{flex:1;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:600}
+  .pop::after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%) rotate(45deg);width:14px;height:14px;background:var(--panel)}
+  /* 详情页 */
+  .head-photo{position:absolute;top:0;left:0;right:0;height:250px}
+  .sec{font-size:13px;font-weight:700;color:var(--ink-2);margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center}
+  .sec a{color:var(--pine);font-weight:600;font-size:12.5px;text-decoration:none}
+  .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tcell{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+  .tcell .l{font-size:11.5px;color:var(--ink-3)}
+  .tcell .v{font-size:22px;font-weight:700;margin-top:2px;display:flex;align-items:center;justify-content:space-between}
+  .tcell .v svg{color:var(--ink-3);width:16px;height:16px}
+  .tcell.on{border-color:var(--pine);background:var(--pine-t)}
+  .facts{display:flex;margin-top:10px;border-radius:14px;background:var(--ground);padding:10px 0}
+  .facts div{flex:1;text-align:center;font-size:11.5px;color:var(--ink-3)}
+  .facts div+div{border-left:1px solid var(--line)}
+  .facts b{display:block;font-size:16px;color:var(--ink);margin-bottom:1px}
+  .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .ph{aspect-ratio:1;border-radius:10px;overflow:hidden;position:relative}
+  .ph svg{width:100%;height:100%;display:block}
+  .ph em{position:absolute;left:8px;bottom:8px;font-style:normal;font-size:11px;color:#fff;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+  .shoot{height:52px;border-radius:26px;background:var(--cinnabar);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700;box-shadow:0 10px 20px -10px rgba(209,69,47,.7)}
+  /* 统计页 */
+  .page{position:absolute;inset:0;padding:44px 18px 24px;overflow:hidden;background:var(--ground)}
+  .ptitle{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .ptitle h2{font-size:20px;font-weight:700}
+  .card{background:var(--panel);border-radius:18px;padding:14px;margin-bottom:12px}
+  .card h3{font-size:13.5px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between}
+  .card h3 span{font-weight:500;color:var(--ink-3);font-size:12px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr)}
+  .kpis div{font-size:11.5px;color:var(--ink-3)}
+  .kpis b{display:block;font-size:20px;color:var(--ink);font-weight:700}
+  .gantt{display:flex;flex-direction:column;gap:7px}
+  .grow{display:grid;grid-template-columns:56px 1fr;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-2)}
+  .gtrack{position:relative;height:14px}
+  .gtrack i{position:absolute;top:0;height:14px;border-radius:4px}
+  .axis{display:grid;grid-template-columns:56px 1fr;gap:8px;font-size:11px;color:var(--ink-3);margin-top:4px}
+  .axis div:last-child{display:flex;justify-content:space-between}
+  .bars{display:flex;align-items:flex-end;gap:12px;height:110px;padding-top:16px}
+  .bars .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--ink-3);height:100%;justify-content:flex-end}
+  .bars .b i{width:100%;border-radius:6px 6px 2px 2px;background:var(--pine);position:relative}
+  .bars .b i::before{content:attr(data-v);position:absolute;top:-16px;left:0;right:0;text-align:center;font-style:normal;font-size:11px;font-weight:700;color:var(--ink)}
+  .stamps{display:flex;gap:8px;justify-content:space-between}
+  .stamp{flex:1;aspect-ratio:1;border-radius:50%;border:2px solid var(--cinnabar);color:#b3321d;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;transform:rotate(-8deg);background:var(--cinnabar-t)}
+  .stamp b{font-size:17px;line-height:1}
+  .stamp.off{border-color:#b4c2bd;color:#5f6f69;background:transparent;border-style:dashed}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:66px;background:var(--panel);display:flex;justify-content:space-around;padding-top:8px;border-top:1px solid var(--line);z-index:14}
+  .tabbar div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--ink-3)}
+  .tabbar div.on{color:var(--pine);font-weight:700}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- 一组统一 1.8 描边的图标 -->
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></symbol>
+    <symbol id="i-images" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M5 15a8 8 0 1 0 2-8.5L4 10"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></symbol>
+    <symbol id="i-sig" viewBox="0 0 24 24"><path d="M3 18h2M8 15v3M13 11v7M18 7v11"/></symbol>
+
+    <!-- 简化的西湖地图（原型里代替 Map Kit 底图） -->
+    <g id="basemap">
+      <rect width="342" height="762" fill="var(--map-land)"/>
+      <path d="M40 210c40-30 120-40 170-20s60 70 50 130-10 120-50 170-120 60-160 30-40-120-30-180 0-110 20-130Z" fill="var(--map-water)"/>
+      <path d="M0 120c60 10 90-20 140-10s70 40 130 30 72-30 72-30V0H0Z" fill="var(--map-park)"/>
+      <path d="M0 470c30-10 40 40 30 90s-30 120-30 120Z" fill="var(--map-park)"/>
+      <ellipse cx="300" cy="420" rx="60" ry="40" fill="var(--map-park)"/>
+      <g fill="none" stroke-linecap="round">
+        <g stroke="var(--map-road-edge)" stroke-width="9">
+          <path d="M0 175h342"/><path d="M270 0v762"/><path d="M0 610c80-10 200 0 342-20"/><path d="M150 610v152"/><path d="M270 330c-30 10-40 0-60 0"/>
+        </g>
+        <g stroke="var(--map-road)" stroke-width="7">
+          <path d="M0 175h342"/><path d="M270 0v762"/><path d="M0 610c80-10 200 0 342-20"/><path d="M150 610v152"/><path d="M270 330c-30 10-40 0-60 0"/>
+        </g>
+        <!-- 苏堤、白堤 -->
+        <path d="M118 205c-6 80 -2 200 14 300" stroke="#e4e9d9" stroke-width="5"/>
+        <path d="M150 196c30 10 60 12 96 22" stroke="#e4e9d9" stroke-width="5"/>
+        <g stroke="#e6e9e2" stroke-width="3">
+          <path d="M290 60v100M300 200h42M290 250h52M200 680h142M20 700h120"/>
+        </g>
+      </g>
+      <g font-size="11" fill="#6e8a80" font-family="inherit">
+        <text x="160" y="380" font-size="14" fill="#5d8aa0" letter-spacing="6">西 湖</text>
+        <text x="70" y="70">北山</text>
+        <text x="282" y="438">吴山</text>
+        <text x="204" y="640">南山路</text>
+        <text x="278" y="120" transform="rotate(90 278 120)">湖滨路</text>
+      </g>
+    </g>
+
+    <!-- 照片占位：湖山剪影 -->
+    <symbol id="ph1" viewBox="0 0 100 100"><rect width="100" height="100" fill="#9cc4d3"/><path d="M0 62 22 40l14 12 18-20 22 18 24-14v64H0Z" fill="#5f8e7e"/><rect y="70" width="100" height="30" fill="#7fb0c2"/><path d="M0 74h100" stroke="#cfe5ec" stroke-width="1.5"/></symbol>
+    <symbol id="ph2" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f2c7a0"/><circle cx="72" cy="34" r="10" fill="#f6e3b8"/><path d="M0 70 30 48l20 10 50-26v68H0Z" fill="#8d6f6a"/><path d="M44 58v-22h6v22M41 36h12l-6-8Z" fill="#5d4644"/></symbol>
+    <symbol id="ph3" viewBox="0 0 100 100"><rect width="100" height="100" fill="#cfe1c7"/><path d="M0 80c30-6 60 6 100-4v24H0Z" fill="#7a9e6b"/><g fill="#4e7a4a"><circle cx="20" cy="54" r="14"/><circle cx="44" cy="48" r="16"/><circle cx="74" cy="56" r="13"/></g><path d="M20 66v16M44 62v18M74 66v16" stroke="#5a4636" stroke-width="3"/></symbol>
+    <symbol id="ph4" viewBox="0 0 100 100"><rect width="100" height="100" fill="#d9c9e3"/><path d="M0 66 40 44l60 22v34H0Z" fill="#7d8fb0"/><path d="M30 66V40l10-8 10 8v26" fill="#b7553f"/><path d="M26 40h28M28 50h24" stroke="#7c3324" stroke-width="2.5"/></symbol>
+  </defs>
+</svg>
+
+<header class="doc">
+  <h1>行迹 · 旅游规划 — 界面原型</h1>
+  <p>示例数据：杭州西湖一日游（虚构行程）。原型里的底图是手绘示意，App 中替换为华为 Map Kit 地图。</p>
+</header>
+
+<div class="row">
+
+  <!-- ① 规划首页 -->
+  <div class="col">
+    <div class="phone"><div class="screen">
+      <svg class="map" viewBox="0 0 342 762" preserveAspectRatio="xMidYMid slice">
+        <use href="#basemap"/>
+        <!-- 路线：起点→5 站 -->
+        <path d="M300 300 C 280 240 250 210 222 210 S 175 196 160 214 S 118 250 112 285 S 116 380 124 420 S 150 470 170 482" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M300 300 C 280 240 250 210 222 210 S 175 196 160 214 S 118 250 112 285 S 116 380 124 420 S 150 470 170 482" fill="none" stroke="var(--pine)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- 当前位置 -->
+        <circle cx="300" cy="300" r="20" fill="#2f7fd6" opacity=".16"/>
+        <circle cx="300" cy="300" r="8" fill="#2f7fd6" stroke="#fff" stroke-width="3"/>
+        <!-- 站点图钉 -->
+        <g font-family="inherit" font-weight="700" font-size="12" text-anchor="middle">
+          <g transform="translate(222 210)"><path d="M0 0c-9-11-13-17-13-23a13 13 0 0 1 26 0c0 6-4 12-13 23Z" fill="var(--pine)" stroke="#fff" stroke-width="2"/><text y="-19" fill="#fff">1</text>
+            <g transform="translate(10 -44)"><rect x="-4" y="-9" width="30" height="18" rx="9" fill="var(--cinnabar)"/><text x="11" y="4" font-size="10.5" fill="#fff">3</text></g></g>
+          <g transform="translate(160 214)"><path d="M0 0c-9-11-13-17-13-23a13 13 0 0 1 26 0c0 6-4 12-13 23Z" fill="var(--pine)" stroke="#fff" stroke-width="2"/><text y="-19" fill="#fff">2</text>
+            <g transform="translate(-36 -44)"><rect x="-4" y="-9" width="30" height="18" rx="9" fill="var(--cinnabar)"/><text x="11" y="4" font-size="10.5" fill="#fff">1</text></g></g>
+          <g transform="translate(112 285)"><path d="M0 0c-9-11-13-17-13-23a13 13 0 0 1 26 0c0 6-4 12-13 23Z" fill="var(--pine)" stroke="#fff" stroke-width="2"/><text y="-19" fill="#fff">3</text></g>
+          <g transform="translate(124 420)"><path d="M0 0c-9-11-13-17-13-23a13 13 0 0 1 26 0c0 6-4 12-13 23Z" fill="var(--pine)" stroke="#fff" stroke-width="2"/><text y="-19" fill="#fff">4</text></g>
+          <g transform="translate(170 482)"><path d="M0 0c-9-11-13-17-13-23a13 13 0 0 1 26 0c0 6-4 12-13 23Z" fill="var(--pine)" stroke="#fff" stroke-width="2"/><text y="-19" fill="#fff">5</text></g>
+        </g>
+        <!-- 刚点击的位置 -->
+        <g transform="translate(220 360)"><circle r="7" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle r="2.5" fill="var(--ink)"/></g>
+      </svg>
+      <div class="sb"><span>9:41</span><span class="r"><svg class="i" style="width:16px;height:16px"><use href="#i-sig"/></svg>86%</span></div>
+      <div class="topbar">
+        <div class="search"><svg class="i"><use href="#i-search"/></svg>搜索景点或地址</div>
+        <div class="roundbtn"><svg class="i"><use href="#i-layers"/></svg></div>
+      </div>
+      <div class="fabs" style="top:404px;display:none"></div>
+      <div class="pop" style="left:116px;top:248px">
+        <div class="t">湖滨 · 柳浪闻莺附近</div>
+        <div class="s">距第 4 站 0.9 km</div>
+        <div class="btns">
+          <div style="background:var(--pine-t);color:var(--pine-d)"><svg class="i" style="width:15px;height:15px"><use href="#i-flag"/></svg>设为起点</div>
+          <div style="background:var(--pine);color:#fff"><svg class="i" style="width:15px;height:15px"><use href="#i-plus"/></svg>加目的地</div>
+        </div>
+      </div>
+      <div class="fabs" style="bottom:372px">
+        <div class="roundbtn"><svg class="i"><use href="#i-locate"/></svg></div>
+      </div>
+      <div class="sheet" style="height:356px">
+        <div class="grab"></div>
+        <div class="sum">
+          <div>
+            <div class="big">6<small>小时</small>30<small>分</small></div>
+            <div class="sub">08:30–15:00 · 9.2 km · 5 站</div>
+          </div>
+          <div class="pillrow"><div class="pill soft"><svg class="i" style="width:16px;height:16px"><use href="#i-chart"/></svg>统计</div></div>
+        </div>
+        <div class="tbar"><i style="flex:102;background:var(--pine)"></i><i style="flex:288;background:var(--amber)"></i></div>
+        <div class="legend"><span style="--c:var(--pine)">路途 1小时42分</span><span style="--c:var(--amber)">停留 4小时48分</span><span style="--c:var(--cinnabar)">打卡 9 张</span></div>
+        <ul class="stops">
+          <li class="stop"><div class="dot start"><svg class="i" style="width:13px;height:13px;stroke-width:2.6"><use href="#i-flag"/></svg></div><div class="body"><div class="name">起点 · 当前位置</div><div class="time">出发 08:30</div></div></li>
+          <li class="leg">↓ <b>2.1 km</b> 步行约 22 分</li>
+          <li class="stop"><div class="dot">1</div><div class="body"><div class="name">断桥残雪<span class="badge"><svg class="i"><use href="#i-camera"/></svg>3</span></div><div class="time">08:52 到 · 09:40 走 · 停留 48 分</div></div></li>
+          <li class="leg">↓ <b>1.3 km</b> 约 15 分</li>
+          <li class="stop"><div class="dot">2</div><div class="body"><div class="name">平湖秋月<span class="badge"><svg class="i"><use href="#i-camera"/></svg>1</span></div><div class="time">09:55 到 · 10:30 走 · 停留 35 分</div></div></li>
+          
+        </ul>
+      </div>
+      <div class="nav"></div>
+    </div></div>
+    <div class="cap"><b>① 规划首页</b>全屏地图铺到状态栏和导航条下；点地图弹出「设为起点 / 加目的地」；绿色路线按站点顺序连线，图钉上的红色角标是打卡张数；底部面板先给全程时长，再列各站时间和相邻两站距离。</div>
+  </div>
+
+  <!-- ② 站点详情 -->
+  <div class="col">
+    <div class="phone"><div class="screen" style="background:#fff">
+      <svg class="head-photo" viewBox="0 0 100 70" preserveAspectRatio="xMidYMid slice"><use href="#ph1" width="100" height="100" y="-18"/></svg>
+      <div class="sb" style="color:#fff"><span>9:41</span><span class="r"><svg class="i" style="width:16px;height:16px"><use href="#i-sig"/></svg>86%</span></div>
+      <div class="topbar"><div class="roundbtn"><svg class="i"><use href="#i-back"/></svg></div><div style="flex:1"></div><div class="roundbtn" style="color:var(--cinnabar)"><svg class="i"><use href="#i-trash"/></svg></div></div>
+      <div class="sheet" style="top:214px;padding-top:18px;box-shadow:none">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="dot" style="width:30px;height:30px;border-radius:15px;background:var(--pine);color:#fff;display:grid;place-items:center;font-weight:700">1</div>
+          <div style="flex:1">
+            <div style="font-size:21px;font-weight:700">断桥残雪</div>
+            <div style="font-size:12.5px;color:var(--ink-2)">西湖区北山街 · 距起点 2.1 km</div>
+          </div>
+          <span class="badge" style="height:26px;padding:0 10px;font-size:13px"><svg class="i" style="width:14px;height:14px"><use href="#i-camera"/></svg>已打卡 3</span>
+        </div>
+        <div class="sec">时间安排<a href="#">点击修改</a></div>
+        <div class="tgrid">
+          <div class="tcell on"><div class="l">到达</div><div class="v">08:52<svg class="i"><use href="#i-edit"/></svg></div></div>
+          <div class="tcell"><div class="l">出发</div><div class="v">09:40<svg class="i"><use href="#i-edit"/></svg></div></div>
+        </div>
+        <div class="facts">
+          <div><b>48 分</b>停留</div>
+          <div><b>2.1 km</b>距上一站</div>
+          <div><b>1.3 km</b>到下一站</div>
+        </div>
+        <div class="sec">打卡照片 · 3 张<a href="#">相册中查看</a></div>
+        <div class="photos">
+          <div class="ph"><svg viewBox="0 0 100 100"><use href="#ph1"/></svg><em>09:03</em></div>
+          <div class="ph"><svg viewBox="0 0 100 100"><use href="#ph3"/></svg><em>09:11</em></div>
+          <div class="ph"><svg viewBox="0 0 100 100"><use href="#ph2"/></svg><em>09:26</em></div>
+        </div>
+        <div class="shoot" style="margin-top:18px"><svg class="i" style="width:22px;height:22px"><use href="#i-camera"/></svg>拍照打卡</div>
+      </div>
+      <div class="nav"></div>
+    </div></div>
+    <div class="cap"><b>② 站点详情</b>点图钉或列表项进入。到达 / 出发时间点一下弹出时间选择器修改，停留时长和全程统计随之重算；朱红「拍照打卡」调系统相机，照片存相册并归到这一站，张数实时累加。</div>
+  </div>
+
+  <!-- ③ 行程统计 -->
+  <div class="col">
+    <div class="phone"><div class="screen">
+      <div class="sb"><span>9:41</span><span class="r"><svg class="i" style="width:16px;height:16px"><use href="#i-sig"/></svg>86%</span></div>
+      <div class="page">
+        <div class="ptitle"><div class="roundbtn" style="box-shadow:none"><svg class="i"><use href="#i-back"/></svg></div><h2>行程统计</h2></div>
+        <div class="card">
+          <div class="kpis"><div><b>6时30分</b>全程</div><div><b>1时42分</b>路途</div><div><b>4时48分</b>停留</div></div>
+        </div>
+        <div class="card">
+          <h3>时间轴<span>08:30 – 15:00</span></h3>
+          <div class="gantt">
+            <div class="grow">断桥残雪<div class="gtrack"><i style="left:0;width:5.6%;background:var(--pine)"></i><i style="left:5.6%;width:12.3%;background:var(--amber)"></i></div></div>
+            <div class="grow">平湖秋月<div class="gtrack"><i style="left:17.9%;width:3.9%;background:var(--pine)"></i><i style="left:21.8%;width:9%;background:var(--amber)"></i></div></div>
+            <div class="grow">岳王庙<div class="gtrack"><i style="left:30.8%;width:5.1%;background:var(--pine)"></i><i style="left:35.9%;width:12.8%;background:var(--amber)"></i></div></div>
+            <div class="grow">苏堤春晓<div class="gtrack"><i style="left:48.7%;width:6.4%;background:var(--pine)"></i><i style="left:55.1%;width:21.8%;background:var(--amber)"></i></div></div>
+            <div class="grow">雷峰塔<div class="gtrack"><i style="left:76.9%;width:5.1%;background:var(--pine)"></i><i style="left:82%;width:18%;background:var(--amber)"></i></div></div>
+          </div>
+          <div class="axis"><div></div><div><span>08:30</span><span>10:00</span><span>12:00</span><span>15:00</span></div></div>
+        </div>
+        <div class="card">
+          <h3>各段距离<span>共 9.2 km</span></h3>
+          <div class="bars">
+            <div class="b"><i data-v="2.1" style="height:78%"></i>起→1</div>
+            <div class="b"><i data-v="1.3" style="height:48%"></i>1→2</div>
+            <div class="b"><i data-v="1.8" style="height:67%"></i>2→3</div>
+            <div class="b"><i data-v="2.4" style="height:89%;background:var(--pine-d)"></i>3→4</div>
+            <div class="b"><i data-v="1.6" style="height:59%"></i>4→5</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>打卡印章<span>4 / 5 站 · 9 张</span></h3>
+          <div class="stamps">
+            <div class="stamp"><b>3</b>断桥</div>
+            <div class="stamp" style="transform:rotate(6deg)"><b>1</b>平湖</div>
+            <div class="stamp off"><b>0</b>岳庙</div>
+            <div class="stamp" style="transform:rotate(-3deg)"><b>4</b>苏堤</div>
+            <div class="stamp" style="transform:rotate(9deg)"><b>1</b>雷峰</div>
+          </div>
+        </div>
+      </div>
+      <div class="nav"></div>
+    </div></div>
+    <div class="cap"><b>③ 行程统计（统计图表）</b>总览三项时间；甘特式时间轴把每站拆成「路途（绿）+ 停留（橙）」；柱状图比较各段距离，最长段加深；每站打卡数做成景区纪念章，没打卡的是虚线空章。</div>
+  </div>
+
+  <!-- ④ 打卡相册 -->
+  <div class="col">
+    <div class="phone"><div class="screen">
+      <div class="sb"><span>9:41</span><span class="r"><svg class="i" style="width:16px;height:16px"><use href="#i-sig"/></svg>86%</span></div>
+      <div class="page" style="padding-bottom:80px">
+        <div class="ptitle"><h2 style="flex:1">打卡相册</h2><div class="pill red"><svg class="i" style="width:16px;height:16px"><use href="#i-images"/></svg>9 张</div></div>
+        <div class="card" style="padding-bottom:10px">
+          <h3>1 · 断桥残雪<span>3 张</span></h3>
+          <div class="photos">
+            <div class="ph"><svg viewBox="0 0 100 100"><use href="#ph1"/></svg><em>09:03</em></div>
+            <div class="ph"><svg viewBox="0 0 100 100"><use href="#ph3"/></svg><em>09:11</em></div>
+            <div class="ph"><svg viewBox="0 0 100 100"><use href="#ph2"/></svg><em>09:26</em></div>
+          </div>
+        </div>
+        <div class="card" style="padding-bottom:10px">
+          <h3>2 · 平湖秋月<span>1 张</span></h3>
+          <div class="photos"><div class="ph"><svg viewBox="0 0 100 100"><use href="#ph1"/></svg><em>10:08</em></div></div>
+        </div>
+        <div class="card" style="padding-bottom:10px">
+          <h3>4 · 苏堤春晓<span>4 张</span></h3>
+          <div class="photos">
+            <div class="ph"><svg viewBox="0 0 100 100"><use href="#ph3"/></svg><em>12:14</em></div>
+            <div class="ph"><svg viewBox="0 0 100 100"><use href="#ph1"/></svg><em>12:40</em></div>
+            <div class="ph"><svg viewBox="0 0 100 100"><use href="#ph3"/></svg><em>13:02</em></div>
+          </div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div><svg class="i"><use href="#i-map"/></svg>规划</div>
+        <div><svg class="i"><use href="#i-chart"/></svg>统计</div>
+        <div class="on"><svg class="i"><use href="#i-images"/></svg>相册</div>
+        <div><svg class="i"><use href="#i-route"/></svg>我的行程</div>
+      </div>
+      <div class="nav"></div>
+    </div></div>
+    <div class="cap"><b>④ 打卡相册</b>按站点分组展示所有打卡照片（从系统相册读回），点照片全屏大图左右滑。「我的行程」页可保存多条行程、一键清空重置（ArkData 持久化）。</div>
+  </div>
+
+</div>
+</body>
+</html>

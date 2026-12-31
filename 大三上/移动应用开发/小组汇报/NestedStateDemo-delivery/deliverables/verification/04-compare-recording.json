@@ -1,0 +1,25 @@
+{
+  "version": "04-compare",
+  "duration": 20.428186099999948,
+  "frames": 37,
+  "events": [
+    {
+      "at": 3.539,
+      "action": "modify-button"
+    },
+    {
+      "at": 7.399,
+      "action": "modify-button"
+    },
+    {
+      "at": 11.365,
+      "action": "reset-button"
+    },
+    {
+      "at": 15.826,
+      "action": "modify-button"
+    }
+  ],
+  "capture": "Continuous HDC device snapshots with original capture intervals",
+  "effectiveCaptureFps": 1.81
+}

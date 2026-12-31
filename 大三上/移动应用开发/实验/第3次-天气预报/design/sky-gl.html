@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>写实天空样张</title>
+<style>
+  :root { --bg:#0E1117; --panel:#171B23; --line:#2A303B; --txt:#E8ECF2; --sub:#9AA3B2; --acc:#6FB0F0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.5 "PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif; }
+  .wrap { display:flex; gap:28px; padding:24px; align-items:flex-start; flex-wrap:wrap; }
+  .phone { position:relative; width:390px; height:844px; border-radius:44px; overflow:hidden; box-shadow:0 0 0 10px #05070A, 0 30px 80px rgba(0,0,0,.6); flex:none; background:#000; }
+  .phone canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .ui { position:absolute; inset:0; color:#fff; pointer-events:none; transition:opacity .3s; }
+  .ui .status { display:flex; justify-content:space-between; padding:14px 28px; font-weight:600; font-size:15px; }
+  .ui .hero { text-align:center; margin-top:60px; text-shadow:0 1px 12px rgba(0,0,0,.18); }
+  .ui .hero .c { font-size:30px; font-weight:500; }
+  .ui .hero .t { font-size:96px; font-weight:200; line-height:1.05; margin-left:24px; }
+  .ui .hero .w { font-size:20px; }
+  .ui .hero .r { font-size:15px; opacity:.85; }
+  .ui .tip { margin:16px 16px 0; padding:10px 14px; border-radius:16px; background:rgba(0,0,0,.16); font-size:14px; }
+  .ui .card { margin:12px 16px 0; height:150px; border-radius:22px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); padding:14px 16px; font-size:13px; }
+  .ui .card b { display:block; font-size:13px; opacity:.6; font-weight:400; margin-bottom:8px; }
+  .ui .hours { display:flex; justify-content:space-between; font-size:13px; }
+  .ctrl { width:360px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .ctrl h3 { margin:0 0 10px; font-size:13px; color:var(--sub); font-weight:500; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  button { background:#222833; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:7px 12px; font:inherit; cursor:pointer; }
+  button.on { background:var(--acc); border-color:var(--acc); color:#06121F; font-weight:600; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .val { float:right; color:var(--txt); font-variant-numeric:tabular-nums; }
+  label.chk { display:flex; gap:8px; align-items:center; cursor:pointer; margin-bottom:8px; }
+  .note { color:var(--sub); font-size:12px; margin-top:6px; }
+  #err { color:#ff8a80; white-space:pre-wrap; font:12px monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone">
+    <canvas id="cv"></canvas>
+    <div class="ui" id="ui">
+      <div class="status"><span id="clock">07:00</span><span>100</span></div>
+      <div class="hero">
+        <div class="c">武汉</div><div class="t">15°</div>
+        <div class="w" id="wname">晴</div><div class="r">最高 17°  最低 7°  体感 14°</div>
+      </div>
+      <div class="tip">✓ 今天不用带伞。早晚温差 10°，注意增减衣物。</div>
+      <div class="card"><b>24 小时预报</b><div class="hours"><span>现在</span><span>18时</span><span>19时</span><span>20时</span><span>21时</span></div></div>
+      <div class="card"><b>7 天预报</b></div>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <h3>天气</h3>
+    <div class="row" id="wbtns"></div>
+    <h3>时间 <span class="val" id="hv"></span></h3>
+    <input type="range" id="hour" min="0" max="24" step="0.02" value="7.1">
+    <div class="row" style="margin-top:8px" id="tbtns"></div>
+    <h3>风速 <span class="val" id="wv"></span></h3>
+    <input type="range" id="wind" min="0" max="60" step="1" value="10">
+    <div class="note" style="margin-bottom:18px">风越大云飘得越快，雨丝越斜。</div>
+    <h3>页面滚动 <span class="val" id="sv"></span></h3>
+    <input type="range" id="scroll" min="0" max="1" step="0.01" value="0">
+    <div class="note" style="margin-bottom:18px">往下滚相当于再抬头一点，云从头顶缓缓移过。</div>
+    <h3>渲染精度 <span class="val" id="qv"></span></h3>
+    <input type="range" id="quality" min="0.25" max="1" step="0.05" value="0.5">
+    <div class="note" style="margin-bottom:18px">天空和云按这个比例的分辨率渲染再放大。手机上会按帧率自动调。</div>
+    <label class="chk"><input type="checkbox" id="showui" checked> 叠加界面看文字是否清楚</label>
+    <label class="chk"><input type="checkbox" id="fast"> 时间快进（一分钟走完一天）</label>
+    <div class="note">日出 06:53，日落 17:23（武汉今日）。天色按天气 × 时段手调调色板（参考苹果天气），云是三维体积云实时光线步进，颜色跟随天色。<span id="fps"></span></div>
+    <div id="err"></div>
+  </div>
+</div>
+
+<script id="vs" type="x-shader">#version 300 es
+in vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }
+</script>
+
+<!-- ===== 第一遍：天空 + 体积云 + 日月星（低分辨率） ===== -->
+<script id="fsSky" type="x-shader">#version 300 es
+precision highp float;
+precision highp sampler3D;
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec3 uTop, uBot;           // 天空渐变：顶部、底部（sRGB，按天气 × 时段手调的调色板）
+uniform vec3 uLit, uShd;           // 云的受光面、背光面颜色（同一色系）
+uniform vec3 uGlow;                // 太阳光晕颜色（叠加）
+uniform vec2 uSunUV, uMoonUV;      // 太阳、月亮在屏幕上的位置（0~1，可在屏幕外）
+uniform float uSunA, uMoonA, uNight;
+uniform vec3 uL;                   // 照亮云的光线方向
+uniform float uCover, uThick, uDens, uStratus, uDark, uCirrus;
+uniform float uPitch;
+uniform vec2 uWindOff;
+uniform float uFlash; uniform vec3 uFlashPos;
+uniform sampler3D uNoise;
+out vec4 fragColor;
+
+const float PI = 3.14159265;
+const float CB = 1500.0;            // 云底高度（米）
+
+float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float remap(float v, float a, float b, float c, float d){ return c + (v - a) / (b - a) * (d - c); }
+float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
+
+// 云密度：Perlin-Worley 底形 × 高度剖面，再用细节噪声侵蚀边缘
+float cloudDensity(vec3 p, bool detail){
+  vec3 q = vec3(p.x + uWindOff.x, p.y, p.z + uWindOff.y) / 5200.0;
+  vec4 n = texture(uNoise, q);
+  float base = n.r * 0.55 + n.g * 0.45;
+  float lowF = texture(uNoise, q * 0.31 + 0.17).g;
+  float h = clamp((p.y - CB - (lowF - 0.5) * uThick * 0.5 * uStratus) / uThick, 0.0, 1.0);
+  float cumulus = smoothstep(0.0, 0.12, h) * smoothstep(1.0, 0.45, h);
+  float stratus = smoothstep(0.0, 0.06, h) * smoothstep(1.0, 0.75, h);
+  float d = remap(base * mix(cumulus, stratus, uStratus), 1.0 - uCover, 1.0, 0.0, 1.0);
+  if (d <= 0.0) return 0.0;
+  if (detail){
+    float e = texture(uNoise, q * 2.7 + vec3(0.0, uTime * 0.003, 0.0)).b;
+    d = remap(d, e * 0.3 * (1.0 - h * 0.5), 1.0, 0.0, 1.0);
+  }
+  return clamp(d, 0.0, 1.0) * uDens;
+}
+float lightMarch(vec3 p, vec3 L){
+  float sum = 0.0, st = uThick * 0.09;
+  for (int i = 0; i < 6; i++){ p += L * st; st *= 1.35; sum += cloudDensity(p, i < 2) * st; }
+  return sum;
+}
+
+void main(){
+  vec2 sc = gl_FragCoord.xy / uRes;
+  float asp = uRes.x / uRes.y;
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+  float tf = 0.7673;                                  // 竖直视角 75°，相机仰视，画面里没有地平线
+  vec3 rd = normalize(vec3(uv.x * 2.0 * tf, uv.y * 2.0 * tf, 1.0));
+  float cp = cos(uPitch), sp = sin(uPitch);
+  rd = vec3(rd.x, rd.y * cp + rd.z * sp, -rd.y * sp + rd.z * cp);
+
+  /* 天空：上深下浅的干净渐变 */
+  float g = smoothstep(-0.15, 1.05, sc.y);
+  vec3 base = mix(uBot, uTop, g);
+  vec3 sky = base;
+
+  /* 太阳：角落里的大片柔光 + 淡淡的光芒，本体常在画面边缘外 */
+  vec2 sp2 = vec2((uSunUV.x - 0.5) * asp, uSunUV.y - 0.5);
+  float d = length(uv - sp2);
+  float ang = atan(uv.y - sp2.y, uv.x - sp2.x);
+  float rays = 0.5 + 0.5 * sin(ang * 11.0 + sin(ang * 4.0 + uTime * 0.06) * 2.5);
+  rays *= 0.5 + 0.5 * sin(ang * 23.0 - uTime * 0.04);
+  vec3 glow = uGlow * (0.50 * exp(-d * 2.4) + 0.45 * exp(-d * 8.0) + rays * 0.12 * exp(-d * 2.0)) * uSunA;
+  sky += glow;
+  sky += mix(vec3(1.0, 0.99, 0.96), clamp(uGlow / max(uGlow.r, 0.01), 0.0, 1.0), 0.7) * smoothstep(0.06, 0.04, d) * uSunA;
+
+  /* 星星（夜里，随仰角移动） */
+  if (uNight > 0.01){
+    vec2 st = rd.xz / (rd.y + 1.0) * 260.0;
+    vec2 id = floor(st), f = fract(st) - 0.5;
+    float h = hash12(id);
+    if (h > 0.982){
+      float tw = 0.55 + 0.45 * sin(uTime * (1.2 + h * 4.0) + h * 60.0);
+      sky += vec3(0.92, 0.95, 1.0) * smoothstep(0.25, 0.0, length(f)) * (h - 0.982) * 90.0 * tw * uNight;
+    }
+  }
+  /* 月亮：右上角，带月海纹理和一圈柔光 */
+  if (uMoonA > 0.01){
+    vec2 mp = vec2((uMoonUV.x - 0.5) * asp, uMoonUV.y - 0.5);
+    vec2 lp = (uv - mp) / 0.032;
+    float r2 = dot(lp, lp), r = sqrt(r2);
+    float maria = texture(uNoise, vec3(lp * 0.16 + 0.3, 0.5)).g;
+    float alb = mix(0.78, 1.0, smoothstep(0.35, 0.62, maria));
+    float limb = sqrt(max(1.0 - r2, 0.0));
+    sky = mix(sky, vec3(0.97, 0.96, 0.92) * alb * (0.82 + 0.18 * limb), smoothstep(1.0, 0.94, r) * uMoonA);
+    sky += vec3(0.55, 0.62, 0.8) * (exp(-r * 0.9) * 0.16 + exp(-r * 0.25) * 0.05) * uMoonA * step(1.0, r);
+  }
+
+  /* 高空卷云：被风拉长的细丝 */
+  if (uCirrus > 0.01 && rd.y > 0.05){
+    vec2 cpz = rd.xz / rd.y;
+    vec3 q = vec3(cpz.x * 0.22 + uWindOff.x * 0.00002, 0.37, cpz.y * 0.07 + uWindOff.y * 0.00001);
+    float n = texture(uNoise, q).r * 0.7 + texture(uNoise, q * 3.1).r * 0.3;
+    float c = smoothstep(0.52, 0.85, n) * uCirrus * smoothstep(0.05, 0.3, rd.y);
+    sky = mix(sky, uLit, c * 0.5);
+  }
+
+  /* 体积云 */
+  vec3 col = sky;
+  float T = 1.0;
+  if (rd.y > 0.02){
+    float t0 = CB / rd.y, t1 = min((CB + uThick) / rd.y, 60000.0);
+    if (t0 < 60000.0){
+      const int N = 44;
+      float dt = (t1 - t0) / float(N);
+      float t = t0 + dt * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      float cosA = dot(rd, uL);
+      float phase = 0.55 + 2.2 * hg(cosA, 0.6);       // 朝着太阳看时云边发亮（银边）
+      float sig = 0.045 * (1.0 + uDark * 1.6);
+      vec3 acc = vec3(0.0);
+      for (int i = 0; i < N; i++){
+        if (T < 0.02) break;
+        vec3 p = rd * t;
+        float dn = cloudDensity(p, true);
+        if (dn > 0.001){
+          float h = clamp((p.y - CB) / uThick, 0.0, 1.0);
+          float od = lightMarch(p, uL);
+          float beer = max(exp(-od * sig * 0.9), exp(-od * sig * 0.2) * 0.35 * (1.0 - 0.6 * uDark));
+          float light = beer * phase * (1.0 - 0.45 * uDark);
+          vec3 b = mix(uShd * 0.84, uShd * 1.1, h) * mix(1.08, 0.92, clamp(dn / uDens, 0.0, 1.0));
+          vec3 c = b + (uLit - b) * min(light, 1.0) + uLit * max(light - 1.0, 0.0) * 0.3;
+          // 阴雨天的云底：一垄一垄深浅起伏，避免仰视时一整片平灰
+          vec2 bq = (p.xz + uWindOff) / vec2(7000.0, 3200.0);     // 顺风拉长的大块云垄
+          float bill = texture(uNoise, vec3(bq, 0.21)).g * 0.7 + texture(uNoise, vec3(bq * 2.1, 0.63)).g * 0.3;
+          c *= mix(1.0, mix(0.84, 1.1, smoothstep(0.3, 0.75, bill)), uStratus * smoothstep(0.7, 0.95, uCover));
+          if (uFlash > 0.0) c += vec3(0.75, 0.8, 1.0) * uFlash * 1.6 * exp(-length(p - uFlashPos) / 1800.0);
+          c = mix(c, base, (1.0 - exp(-t / 22000.0)) * 0.75);   // 远处的云淡进天色
+          float Ts = exp(-dn * sig * dt);
+          acc += T * c * (1.0 - Ts);
+          T *= Ts;
+        }
+        t += dt;
+      }
+      col = sky * T + acc;
+      col += glow * 0.25 * (1.0 - T);                  // 太阳附近的云被光晕透亮
+    }
+  }
+  // 超亮部分：先按最大通道等比压回，再按超出量向白色过渡（像相机过曝发白）；不逐通道截断，避免亮云边出彩边
+  col = max(col, 0.0);
+  float mx = max(col.r, max(col.g, col.b));
+  if (mx > 1.0){ col /= mx; col = mix(col, vec3(1.0), clamp((mx - 1.0) * 0.8, 0.0, 1.0)); }
+  fragColor = vec4(col, 1.0);
+}
+</script>
+
+<!-- ===== 第二遍：玻璃上的雨珠（折射）、雨丝、雪、雾、闪电、文字保护（全分辨率） ===== -->
+<script id="fsPost" type="x-shader">#version 300 es
+precision highp float;
+uniform sampler2D uSky;
+uniform vec2 uRes;
+uniform float uTime, uRain, uSnow, uFog, uWind, uFlash, uScroll, uNight;
+uniform vec3 uFogCol;
+uniform float uBolt, uBoltX, uBoltSeed, uBoltEnd;
+out vec4 fragColor;
+
+float hash11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec3 hash32(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yzz) * p3.zyx); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
+float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash11(i), hash11(i + 1.0), f) * 2.0 - 1.0; }
+
+/* 玻璃上静止的小水珠：随机出现、慢慢蒸发 */
+vec3 staticDrops(vec2 p, float scale, float t){
+  vec2 g = p * scale, id = floor(g), f = fract(g) - 0.5;
+  vec3 h = hash32(id);
+  vec2 c = (h.xy - 0.5) * 0.6;
+  float life = fract(t * 0.04 + h.z * 7.0);
+  float r = max((0.1 + 0.25 * h.x) * smoothstep(0.0, 0.05, life) * smoothstep(1.0, 0.6, life), 1e-4);
+  float d = length(f - c);
+  float m = smoothstep(r, r * 0.75, d) * step(0.45, h.z);
+  return vec3((f - c) / max(r, 1e-3) * m, m);
+}
+/* 沿玻璃滑落的大水珠，后面拖着一串小水珠 */
+vec4 slideDrops(vec2 p, float w, float t, float seed){
+  float col = floor(p.x / w);
+  float h = hash11(col * 7.31 + seed), h2 = hash11(col * 3.17 + seed * 2.0);
+  float lx = p.x - (col + 0.5) * w;
+  float ph = t * (0.05 + 0.08 * h) + h2 * 10.0;
+  float fy = fract(ph);
+  fy = fy + 0.035 * sin(fy * 38.0 + h * 6.0);               // 一顿一顿往下走
+  float yd = 0.65 - fy * 1.5;
+  float cx = (h - 0.5) * w * 0.45 + sin(p.y * 22.0 + h * 6.28) * w * 0.07;
+  float r = w * (0.11 + 0.08 * h2);
+  vec2 dv = vec2(lx - cx, (p.y - yd) * 0.75);
+  float m = smoothstep(r, r * 0.7, length(dv)) * step(0.35, h2);
+  vec2 nrm = dv / r * m;
+  // 拖尾
+  float sp = 0.022, ty = p.y - yd;
+  float k = floor(ty / sp);
+  vec2 tl = vec2(lx - cx, (fract(ty / sp) - 0.5) * sp);
+  float tr = max(r * 0.28 * (1.0 - clamp(ty / 0.3, 0.0, 1.0)), 1e-4);   // 不能为 0：smoothstep 两端相等会得 NaN
+  float tm = smoothstep(tr, tr * 0.5, length(tl)) * step(0.0, ty) * step(0.35, h2) * step(0.45, hash11(k + col * 13.0 + seed));
+  nrm += tl / max(tr, 1e-3) * tm;
+  float trail = step(0.0, ty) * smoothstep(0.32, 0.0, ty) * smoothstep(r * 1.2, 0.0, abs(lx - cx)) * step(0.35, h2);
+  return vec4(nrm, max(m, tm), trail);
+}
+/* 空中的雨丝 */
+float rainLayer(vec2 p, float scale, float speed, float slant, float len, float seed){
+  p.x += p.y * slant;
+  vec2 q = p * vec2(scale, scale * 0.12);
+  float col = floor(q.x);
+  float h = hash11(col + seed);
+  float x = fract(q.x) - 0.5 - (h - 0.5) * 0.6;
+  float y = fract(q.y + uTime * speed * (0.85 + 0.3 * h) + h * 9.0);
+  return smoothstep(0.06, 0.0, abs(x)) * smoothstep(0.0, 0.05, y) * smoothstep(len, len * 0.3, y) * step(0.25, h);
+}
+/* 雪片 */
+float snowLayer(vec2 p, float scale, float speed, float size, float blur, float seed){
+  p.y += uTime * speed;
+  p.x += uTime * uWind * 0.0025 + sin(p.y * 2.3 + seed) * 0.04;
+  vec2 g = p * scale, id = floor(g), f = fract(g) - 0.5;
+  vec3 h = hash32(id + seed);
+  vec2 c = (h.xy - 0.5) * 0.7 + vec2(sin(uTime * (0.8 + h.z) + h.x * 6.28) * 0.18, 0.0);
+  float r = size * (0.5 + 0.5 * h.z);
+  return smoothstep(r, r * blur, length(f - c)) * step(0.35, h.z);
+}
+/* 闪电主干：沿 y 用多频噪声偏移 */
+float boltDist(vec2 uv, float x0, float seed){
+  float x = x0 + n1(uv.y * 4.0 + seed) * 0.09 + n1(uv.y * 14.0 + seed * 3.0) * 0.025 + n1(uv.y * 45.0 + seed) * 0.006;
+  return abs(uv.x - x);
+}
+
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float asp = uRes.x / uRes.y;
+  vec2 p = vec2((uv.x - 0.5) * asp, uv.y - 0.5);
+
+  vec2 nrm = vec2(0.0); float m = 0.0, trail = 0.0;
+  if (uRain > 0.01){
+    vec3 s1 = staticDrops(p, 34.0, uTime);
+    vec3 s2 = staticDrops(p + 7.3, 18.0, uTime * 0.7);
+    vec4 d1 = slideDrops(p, 0.07, uTime, 1.0);
+    vec4 d2 = slideDrops(p + vec2(0.031, 0.0), 0.11, uTime * 0.8, 5.0);
+    trail = max(d1.w, d2.w);
+    float keep = 1.0 - trail;                              // 滑过的地方把小水珠带走
+    nrm = (s1.xy * keep + s2.xy * keep * 1.4 + d1.xy + d2.xy * 1.3) * uRain;
+    m = clamp((s1.z + s2.z) * keep + d1.z + d2.z, 0.0, 1.0) * uRain;
+  }
+  // 下雨时玻璃起雾：背景模糊，水珠里是清晰倒影；水珠滑过留下清晰的一道
+  float blur = uRain * 3.2 * (1.0 - m) * (1.0 - trail * 0.8) + uFog * 2.5;
+  vec3 col = textureLod(uSky, uv - nrm * 0.035, blur).rgb;
+  if (m > 0.0){
+    float l = length(nrm / max(uRain, 0.01));
+    col *= 1.0 - 0.28 * smoothstep(0.5, 1.0, l) * m;      // 水珠边缘暗环
+    vec3 n3 = normalize(vec3(nrm, 0.5));
+    float spec = pow(max(dot(n3, normalize(vec3(-0.35, 0.6, 0.7))), 0.0), 24.0);
+    col += spec * 0.45 * m;
+  }
+
+  // 雨丝（三层远近）
+  if (uRain > 0.01){
+    float sl = 0.08 + uWind * 0.006;
+    float r = rainLayer(p, 90.0, 1.6, sl, 0.35, 1.0) * 0.18
+            + rainLayer(p + 3.1, 55.0, 2.3, sl * 1.1, 0.45, 2.0) * 0.28
+            + rainLayer(p + 7.7, 28.0, 3.4, sl * 1.2, 0.55, 3.0) * 0.32;
+    float lum = dot(col, vec3(0.3, 0.55, 0.15));
+    col += vec3(0.78, 0.83, 0.9) * r * uRain * (0.45 + 0.8 * lum);
+  }
+  // 雪（远小近大，最近一层是失焦的光斑）
+  if (uSnow > 0.01){
+    float s = snowLayer(p, 26.0, 0.05, 0.12, 0.2, 1.0) * 0.55
+            + snowLayer(p + 2.7, 14.0, 0.08, 0.16, 0.3, 2.0) * 0.8
+            + snowLayer(p + 5.1, 6.0, 0.13, 0.22, 0.0, 3.0) * 0.55;
+    col = mix(col, vec3(0.96, 0.97, 1.0), clamp(s, 0.0, 1.0) * uSnow);
+  }
+  // 雾：透雾的白太阳 + 远近三层楼群树影越远越淡 + 横向流动的雾带
+  if (uFog > 0.01){
+    float day = 1.0 - uNight;
+    float ys = uScroll * 0.25;                               // 页面上滚时远景往下沉
+    // 透过雾看太阳：一个边缘清楚的白色圆盘，没有光芒（右上角，不压正文）
+    vec2 sc = vec2(0.30 * asp, 0.36);
+    float ds = length(p - sc);
+    col = mix(col, min(uFogCol * 1.12 + 0.1, vec3(1.0)), smoothstep(0.042, 0.038, ds) * 0.8 * day * uFog);
+    col += vec3(1.0, 0.98, 0.92) * exp(-ds * 8.0) * 0.12 * day * uFog;
+    float xs = uv.x * asp;
+    for (int i = 0; i < 3; i++){
+      float fi = float(i);
+      float x = xs * (6.0 + fi * 2.5) + fi * 17.3;
+      float id = floor(x), fx = fract(x);
+      float hb = hash11(id + fi * 31.0);
+      float isB = step(0.4, hash11(id * 1.7 + fi * 5.0));
+      float bh = (0.035 + 0.11 * hb * hb) * (1.0 + fi * 0.3);                  // 楼高
+      bh += step(0.85, hb) * step(abs(fx - 0.5), 0.06) * 0.04;                   // 少数楼顶有天线
+      float th = 0.03 + 0.03 * vnoise(vec2(xs * 30.0 + fi * 9.0, fi)) + 0.012 * vnoise(vec2(xs * 90.0, fi));   // 树冠
+      float gap = step(0.08, fx) * step(fx, 0.92);
+      float h = mix(th, bh, isB * gap);
+      h = max(h, th * 0.7);
+      float yb = 0.25 - fi * 0.065 - ys;                      // 远层在上，近层在下
+      float mask = smoothstep(yb + h + 0.002, yb + h - 0.002, uv.y);
+      float k = 0.10 + fi * 0.12;                            // 越近越清楚
+      vec3 lc = mix(uFogCol, uFogCol * 0.42, k);
+      // 夜里：楼里零星的灯，被雾晕开
+      if (uNight > 0.01 && isB * gap > 0.5){
+        vec2 wg = vec2(fx * 5.0, (uv.y - yb) * 90.0);
+        float on = step(0.72, hash12(floor(wg) + id * 7.0 + fi));
+        float win = on * step(0.25, fract(wg.x)) * step(0.3, fract(wg.y)) * step(uv.y, yb + h - 0.01);
+        lc += vec3(1.0, 0.78, 0.45) * win * 0.35 * k * uNight;
+      }
+      col = mix(col, lc, mask * uFog);
+      col = mix(col, uFogCol, 0.3 * uFog * smoothstep(yb + 0.06, yb - 0.08, uv.y));   // 每层下半截再罩一层雾
+    }
+    // 夜里近处的路灯：暖色光晕
+    if (uNight > 0.01){
+      float lx = fract(xs * 2.2 + 0.3) - 0.5;
+      vec2 ld = vec2(lx / 2.2, uv.y - (0.20 - ys));
+      float dl = length(ld);
+      col += vec3(1.0, 0.75, 0.42) * (exp(-dl * 90.0) * 0.6 + exp(-dl * 14.0) * 0.12) * uNight * uFog;
+    }
+    float tt = uTime * (0.02 + uWind * 0.0008);
+    float w = vnoise(vec2(p.x * 2.0 + tt * 3.0, p.y * 6.0)) * 0.55
+            + vnoise(vec2(p.x * 4.5 + tt * 5.0, p.y * 14.0)) * 0.3
+            + vnoise(vec2(p.x * 10.0 - tt * 4.0, p.y * 28.0)) * 0.15;
+    float a = uFog * clamp(0.18 + 0.4 * smoothstep(0.8, 0.0, uv.y) + (w - 0.5) * 1.1, 0.0, 0.9);
+    col = mix(col, uFogCol, a);
+  }
+  // 闪电
+  if (uBolt > 0.0 && uv.y > uBoltEnd){
+    vec2 q = vec2(uv.x * asp, uv.y);
+    float d = boltDist(q, uBoltX * asp, uBoltSeed);
+    float yb = mix(1.0, uBoltEnd, 0.45);
+    float d2 = uv.y < yb ? abs(q.x - (uBoltX * asp + n1(yb * 4.0 + uBoltSeed) * 0.09 + n1(yb * 14.0 + uBoltSeed * 3.0) * 0.025) - (yb - uv.y) * 0.5 - n1(uv.y * 30.0 + uBoltSeed * 5.0) * 0.015) : 1.0;
+    float fade = smoothstep(uBoltEnd, uBoltEnd + 0.05, uv.y);
+    float g = (0.0009 / (d + 0.0009) + 0.25 * 0.0005 / (d2 + 0.0005)) * fade;
+    col += vec3(0.85, 0.88, 1.0) * g * uBolt * 1.4 + vec3(0.4, 0.45, 0.8) * exp(-d * 40.0) * uBolt * 0.25;
+  }
+  col += vec3(0.55, 0.6, 0.78) * uFlash * (0.25 + 0.6 * uv.y);
+
+  // 文字保护：城市、温度那块背后极淡的压暗；底部也略暗，玻璃卡片更清楚
+  float hero = exp(-pow((uv.y - 0.78) / 0.15, 2.0)) * exp(-pow((uv.x - 0.5) / 0.55, 2.0));
+  col *= 1.0 - 0.16 * hero * (1.0 - uScroll);
+  col *= 1.0 - 0.18 * smoothstep(0.5, 0.0, uv.y);
+  col += (hash12(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) / 255.0;   // 抖动，去色带
+  fragColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+/* ================= 3D 噪声贴图（可平铺）：R = 值噪声 fbm，G = Worley fbm（反相），B = 高频 Worley ================= */
+function makeNoise(N) {
+  const data = new Uint8Array(N * N * N * 4);
+  const rnd = (() => { let s = 12345; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; })();
+  function valueLattice(P) { const a = new Float32Array(P * P * P); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; }
+  function worleyPts(P) { const a = new Float32Array(P * P * P * 3); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; }
+  const fade = t => t * t * (3 - 2 * t);
+  function vnoise(L, P, x, y, z) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    const fx = fade(x - xi), fy = fade(y - yi), fz = fade(z - zi);
+    const g = (i, j, k) => L[((((i % P) + P) % P) * P + (((j % P) + P) % P)) * P + (((k % P) + P) % P)];
+    const l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(g(xi, yi, zi), g(xi + 1, yi, zi), fx), l(g(xi, yi + 1, zi), g(xi + 1, yi + 1, zi), fx), fy),
+             l(l(g(xi, yi, zi + 1), g(xi + 1, yi, zi + 1), fx), l(g(xi, yi + 1, zi + 1), g(xi + 1, yi + 1, zi + 1), fx), fy), fz);
+  }
+  function worley(W, P, x, y, z) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    let best = 9;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+      const cx = xi + i, cy = yi + j, cz = zi + k;
+      const idx = (((((cx % P) + P) % P) * P + (((cy % P) + P) % P)) * P + (((cz % P) + P) % P)) * 3;
+      const dx = cx + W[idx] - x, dy = cy + W[idx + 1] - y, dz = cz + W[idx + 2] - z;
+      const d = dx * dx + dy * dy + dz * dz; if (d < best) best = d;
+    }
+    return Math.sqrt(best);
+  }
+  const V = [4, 8, 16, 32].map(valueLattice);
+  const W1 = worleyPts(4), W2 = worleyPts(8), W3 = worleyPts(16), W4 = worleyPts(32);
+  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N, w = z / N;
+    let f = 0, a = 0.5, tot = 0;
+    [4, 8, 16, 32].forEach((P, i) => { f += vnoise(V[i], P, u * P, v * P, w * P) * a; tot += a; a *= 0.5; });
+    f /= tot;
+    const wf = 1 - (worley(W1, 4, u * 4, v * 4, w * 4) * 0.625 + worley(W2, 8, u * 8, v * 8, w * 8) * 0.25 + worley(W3, 16, u * 16, v * 16, w * 16) * 0.125);
+    const wh = 1 - (worley(W3, 16, u * 16, v * 16, w * 16) * 0.6 + worley(W4, 32, u * 32, v * 32, w * 32) * 0.4);
+    // 底形：用 Worley 把值噪声“鼓”成一团团（Perlin-Worley）
+    const pw = Math.min(1, Math.max(0, wf + (f - 0.5) * 0.9));
+    const i4 = ((z * N + y) * N + x) * 4;
+    data[i4] = Math.round(Math.min(1, Math.max(0, f * 1.2 - 0.1)) * 255);
+    data[i4 + 1] = Math.round(pw * 255);
+    data[i4 + 2] = Math.round(Math.min(1, Math.max(0, wh)) * 255);
+    data[i4 + 3] = 255;
+  }
+  return data;
+}
+
+/* ================= 调色板：参考苹果天气，每种天气 × 时段手调一组同色系颜色 =================
+   [天空顶, 天空底, 云受光面, 云背光面, 太阳光晕]；晨昏色按天气通透程度（gold）混进去 */
+const hx = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255);
+const P = a => a.map(hx);
+const PAL = {
+  clear:    { gold: 1.0,  day: P(['#2f66ad', '#7fa9d8', '#f7f9fc', '#a9bdd6', '#b9c3cc']), night: P(['#0b1230', '#26305a', '#5d6789', '#1d2441', '#000000']) },
+  partly:   { gold: 0.85, day: P(['#4f79ad', '#9cb5d4', '#fdfdfe', '#b4c0d1', '#a3acb4']), night: P(['#10162e', '#2a3150', '#4f5874', '#1c2136', '#000000']) },
+  overcast: { gold: 0.3,  day: P(['#8a95a2', '#b6bdc6', '#e0e4e9', '#99a3af', '#2a2c2e']), night: P(['#181b25', '#2c303c', '#424754', '#20232c', '#000000']) },
+  rain:     { gold: 0.2,  day: P(['#4a5563', '#6f7a87', '#97a0ab', '#4a5460', '#000000']), night: P(['#10141b', '#222731', '#363c48', '#161a21', '#000000']) },
+  storm:    { gold: 0.1,  day: P(['#2b313d', '#454c5a', '#6c7381', '#262b35', '#000000']), night: P(['#12151d', '#252a35', '#3c424f', '#171a22', '#000000']) },
+  snow:     { gold: 0.3,  day: P(['#8796a8', '#c2cbd6', '#eef1f5', '#9ba7b6', '#3a3d40']), night: P(['#1c2333', '#3a4357', '#5a6378', '#262d3e', '#000000']) },
+  fog:      { gold: 0.4,  day: P(['#a2a9b1', '#c9ced2', '#d8dce0', '#aab1b8', '#4a4a48']), night: P(['#252931', '#3b4048', '#4b5059', '#2c3038', '#000000']) },
+};
+const GOLD = {
+  dawn: P(['#3a5a90', '#efb994', '#ffe4c8', '#8b88aa', '#ffc58e']),
+  dusk: P(['#2a4170', '#ec9671', '#ffc29c', '#6f6692', '#ff9c5e']),
+};
+const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const mixPal = (a, b, t) => a.map((c, i) => mix3(c, b[i], t));
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** 按天气和太阳高度（度）算出当前调色板 */
+function palette(w, elev, hour) {
+  const p = PAL[w];
+  const dn = sstep(-6, 4, elev);                                      // 夜 → 昼
+  let pal = mixPal(p.night, p.day, dn);
+  const gw = Math.exp(-Math.pow((elev - 1) / 16, 2)) * p.gold;         // 日出日落前后约一小时的晨昏色
+  pal = mixPal(pal, hour < 12 ? GOLD.dawn : GOLD.dusk, gw * 0.95);
+  return { pal, dn, gw };
+}
+
+/* ================= 天气预设 ================= */
+const WEATHERS = {
+  clear:    { name:'晴',   cirrus:0.8, cover:0.34, thick:1300, dens:1.0, stratus:0.0, haze:1.0, dark:0.0, rain:0, snow:0, fog:0, storm:0 },
+  partly:   { name:'多云', cirrus:0.3, cover:0.5, thick:2000, dens:1.0, stratus:0.1, haze:1.2, dark:0.0, rain:0, snow:0, fog:0, storm:0 },
+  overcast: { name:'阴',   cirrus:0, cover:0.93, thick:2400, dens:1.2, stratus:0.75, haze:2.0, dark:0.3, rain:0, snow:0, fog:0, storm:0 },
+  rain:     { name:'雨',   cirrus:0, cover:1.0,  thick:3000, dens:1.5, stratus:0.8, haze:2.6, dark:0.8, rain:0.85, snow:0, fog:0.15, storm:0 },
+  storm:    { name:'雷雨', cirrus:0, cover:1.0,  thick:4800, dens:2.0, stratus:0.35, haze:2.8, dark:1.0, rain:1.0, snow:0, fog:0.1, storm:1 },
+  snow:     { name:'雪',   cirrus:0, cover:0.96, thick:2400, dens:1.1, stratus:0.85, haze:2.4, dark:0.3, rain:0, snow:1, fog:0.2, storm:0 },
+  fog:      { name:'雾',   cirrus:0, cover:0.75, thick:1400, dens:0.9, stratus:1.0, haze:4.0, dark:0.2, rain:0, snow:0, fog:1.0, storm:0 },
+};
+const SUNRISE = 6.88, SUNSET = 17.38;
+const D2R = Math.PI / 180;
+const dirFrom = (az, el) => [Math.sin(az*D2R)*Math.cos(el*D2R), Math.sin(el*D2R), Math.cos(az*D2R)*Math.cos(el*D2R)];
+/** 太阳高度（度）：日出日落为 0，正午约 62° */
+function sunElev(h) {
+  const t = (h - SUNRISE) / (SUNSET - SUNRISE);
+  const s = Math.sin(Math.PI * t);
+  return s >= 0 ? 62 * Math.pow(s, 0.6) : 30 * s;
+}
+/** 太阳在屏幕上的位置：上午在左上角、下午在右上角，正午移出顶边，不压正文 */
+function sunUV(h) {
+  const t = (h - SUNRISE) / (SUNSET - SUNRISE);
+  const s = sstep(0.42, 0.58, t);
+  return [0.03 + 0.94 * s, 0.95 + 0.4 * (1 - Math.abs(2 * s - 1))];
+}
+
+/* ================= WebGL ================= */
+const cv = document.getElementById('cv');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+const errBox = document.getElementById('err');
+function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function program(fsId) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, document.getElementById('vs').textContent.trim()));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, document.getElementById(fsId).textContent.trim()));
+  gl.bindAttribLocation(p, 0, 'aPos'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
+  return { p, u };
+}
+let skyProg, postProg;
+try { skyProg = program('fsSky'); postProg = program('fsPost'); } catch (e) { errBox.textContent = e.message; throw e; }
+
+const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+const NS = 64;
+const noiseTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, noiseTex);
+gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, NS, NS, NS, 0, gl.RGBA, gl.UNSIGNED_BYTE, makeNoise(NS));
+gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+[gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R].forEach(w => gl.texParameteri(gl.TEXTURE_3D, w, gl.REPEAT));
+
+const skyTex = gl.createTexture(), fbo = gl.createFramebuffer();
+let skyW = 0, skyH = 0;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const q = +$('quality').value;
+  const w = Math.max(64, Math.round(r.width * q)), h = Math.max(64, Math.round(r.height * q));
+  if (w !== skyW || h !== skyH) {
+    skyW = w; skyH = h;
+    gl.bindTexture(gl.TEXTURE_2D, skyTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, skyTex, 0);
+  }
+}
+
+/* ================= 状态与交互 ================= */
+const $ = id => document.getElementById(id);
+let weather = 'clear';
+const cur = Object.assign({}, WEATHERS.clear);       // 当前值，向目标平滑过渡
+Object.entries(WEATHERS).forEach(([k, w]) => {
+  const b = document.createElement('button'); b.textContent = w.name; b.dataset.k = k;
+  b.onclick = () => { weather = k; sync(); }; $('wbtns').appendChild(b);
+});
+[['日出', 7.05], ['上午', 9.5], ['正午', 12.2], ['日落', 17.2], ['入夜', 18.2], ['深夜', 23]].forEach(([n, v]) => {
+  const b = document.createElement('button'); b.textContent = n;
+  b.onclick = () => { $('hour').value = v; sync(); }; $('tbtns').appendChild(b);
+});
+['hour', 'wind', 'scroll', 'quality'].forEach(id => $(id).oninput = sync);
+['showui', 'fast'].forEach(id => $(id).onchange = sync);
+const fmt = h => { h = ((h % 24) + 24) % 24; return `${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor((h % 1) * 60)).padStart(2,'0')}`; };
+function sync() {
+  document.querySelectorAll('#wbtns button').forEach(b => b.classList.toggle('on', b.dataset.k === weather));
+  $('hv').textContent = fmt(+$('hour').value); $('clock').textContent = fmt(+$('hour').value);
+  $('wv').textContent = $('wind').value + ' km/h';
+  $('sv').textContent = Math.round($('scroll').value * 100) + '%';
+  $('qv').textContent = Math.round($('quality').value * 100) + '%';
+  $('ui').style.opacity = $('showui').checked ? 1 : 0;
+  $('ui').style.transform = `translateY(${-$('scroll').value * 300}px)`;
+  $('wname').textContent = WEATHERS[weather].name;
+  resize();
+}
+window.S = (w, h) => { weather = w; Object.assign(cur, WEATHERS[w]); curPal = null; if (h !== undefined) $('hour').value = h; sync(); };
+sync();
+
+let curPal = null;
+let windX = 0, windZ = 0, flash = 0, bolt = 0, nextBolt = 2, boltX = 0.5, boltSeed = 0, boltEnd = 0.4, boltAge = 9, flashPos = [0, 3000, 8000];
+let last = performance.now(), t0 = last, frames = 0, fpsT = last;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const time = (now - t0) / 1000;
+  if ($('fast').checked) { let h = +$('hour').value + dt * 0.4; if (h >= 24) h -= 24; $('hour').value = h; $('hv').textContent = fmt(h); $('clock').textContent = fmt(h); }
+  const hour = +$('hour').value, wind = +$('wind').value, scroll = +$('scroll').value;
+  const target = WEATHERS[weather], k = 1 - Math.exp(-dt * 1.5);
+  for (const key in cur) if (typeof cur[key] === 'number') cur[key] += (target[key] - cur[key]) * k;
+
+  const elev = sunElev(hour), suv = sunUV(hour);
+  const { pal: tp, dn } = palette(weather, elev, hour);
+  if (!curPal) curPal = tp.map(c => c.slice());
+  curPal = mixPal(curPal, tp, k);                                   // 换天气时颜色平滑过渡
+  const night = 1 - dn;
+  const sunA = dn * (1 - 0.9 * sstep(0.7, 1.0, cur.cover));          // 阴雨天看不见太阳
+  const moonA = sstep(0.5, 1, night) * (1 - 0.95 * sstep(0.75, 1.0, cur.cover));
+  // 照亮云的光：方位跟着屏幕上的太阳（左/右），高度至少 8°；夜里来自右上角的月亮
+  const L = dn > 0.5 ? dirFrom((suv[0] - 0.5) * 110, Math.min(60, Math.max(8, elev))) : dirFrom(25, 40);
+
+  windX += dt * (4 + wind * 1.2) * 6;  windZ += dt * (2 + wind * 0.4) * 3;
+
+  // 闪电：随机触发，闪两三下
+  if (cur.storm > 0.5) {
+    nextBolt -= dt;
+    if (nextBolt <= 0) { nextBolt = 3 + Math.random() * 6; boltAge = 0; boltX = 0.15 + Math.random() * 0.7; boltSeed = Math.random() * 100; boltEnd = 0.3 + Math.random() * 0.25; flashPos = [(boltX - 0.5) * 9000, 2500 + Math.random() * 1500, 7000 + Math.random() * 3000]; }
+  }
+  boltAge += dt;
+  const env = a => a < 0.06 ? 1 : a < 0.12 ? 0.25 : a < 0.22 ? 0.9 : Math.max(0, 1 - (a - 0.22) * 4);
+  bolt = boltAge < 0.5 ? env(boltAge) : 0;
+  flash = boltAge < 0.6 ? env(boltAge) * 0.9 : 0;
+
+  const pitch = (48 + scroll * 25) * D2R;
+
+  // 第一遍：低分辨率天空
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, skyW, skyH);
+  gl.useProgram(skyProg.p); const u = skyProg.u;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, noiseTex); gl.uniform1i(u.uNoise, 0);
+  gl.uniform2f(u.uRes, skyW, skyH); gl.uniform1f(u.uTime, time);
+  gl.uniform3fv(u.uTop, curPal[0]); gl.uniform3fv(u.uBot, curPal[1]);
+  gl.uniform3fv(u.uLit, curPal[2]); gl.uniform3fv(u.uShd, curPal[3]); gl.uniform3fv(u.uGlow, curPal[4]);
+  gl.uniform2fv(u.uSunUV, suv); gl.uniform2f(u.uMoonUV, 0.86, 0.865);
+  gl.uniform1f(u.uSunA, sunA); gl.uniform1f(u.uMoonA, moonA); gl.uniform1f(u.uNight, night);
+  gl.uniform3fv(u.uL, L);
+  gl.uniform1f(u.uCover, cur.cover); gl.uniform1f(u.uThick, cur.thick); gl.uniform1f(u.uDens, cur.dens);
+  gl.uniform1f(u.uStratus, cur.stratus); gl.uniform1f(u.uDark, cur.dark); gl.uniform1f(u.uCirrus, cur.cirrus);
+  gl.uniform1f(u.uPitch, pitch);
+  gl.uniform2f(u.uWindOff, windX, windZ);
+  gl.uniform1f(u.uFlash, flash * cur.storm); gl.uniform3fv(u.uFlashPos, flashPos);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindTexture(gl.TEXTURE_2D, skyTex); gl.generateMipmap(gl.TEXTURE_2D);
+
+  // 第二遍：全分辨率后期
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+  gl.useProgram(postProg.p); const v = postProg.u;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, skyTex); gl.uniform1i(v.uSky, 0);
+  gl.uniform2f(v.uRes, cv.width, cv.height); gl.uniform1f(v.uTime, time);
+  gl.uniform1f(v.uRain, cur.rain); gl.uniform1f(v.uSnow, cur.snow); gl.uniform1f(v.uFog, cur.fog);
+  gl.uniform1f(v.uWind, wind); gl.uniform1f(v.uFlash, flash * cur.storm * 0.5); gl.uniform1f(v.uScroll, scroll); gl.uniform1f(v.uNight, night);
+  gl.uniform3fv(v.uFogCol, mix3(curPal[1], curPal[2], 0.35));
+  gl.uniform1f(v.uBolt, bolt * cur.storm); gl.uniform1f(v.uBoltX, boltX); gl.uniform1f(v.uBoltSeed, boltSeed); gl.uniform1f(v.uBoltEnd, boltEnd);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  frames++;
+  if (now - fpsT > 1000) { $('fps').textContent = ` 当前 ${frames} 帧/秒。`; frames = 0; fpsT = now; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

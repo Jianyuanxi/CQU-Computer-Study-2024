@@ -1,0 +1,31 @@
+
+>>> DELETE http://localhost:9870/webhdfs/v1/exp/webhdfs?op=DELETE&user.name=root&recursive=true
+<<< HTTP 200
+
+>>> PUT http://localhost:9870/webhdfs/v1/exp/webhdfs?op=MKDIRS&user.name=root
+<<< HTTP 200
+
+>>> PUT http://localhost:9870/webhdfs/v1/exp/webhdfs/hello.txt?op=CREATE  →  HTTP 307，重定向到 DataNode：
+    http://localhost:9864/webhdfs/v1/exp/webhdfs/hello.txt?op=CREATE&user.name=root&namenoderpcaddress=localhost:9000&createflag=&createparent=true&overwrite=true
+<<< HTTP 201（201 表示已创建）
+
+>>> GET http://localhost:9870/webhdfs/v1/exp/webhdfs/hello.txt?op=OPEN&user.name=root
+<<< HTTP 200
+hello webhdfs
+hello hadoop
+
+
+>>> GET http://localhost:9870/webhdfs/v1/exp/webhdfs/hello.txt?op=GETFILESTATUS&user.name=root
+<<< HTTP 200
+{"type": "FILE", "length": 27, "replication": 1, "blockSize": 134217728, "owner": "root"}
+
+>>> PUT http://localhost:9870/webhdfs/v1/exp/webhdfs/hello.txt?op=RENAME&user.name=root&destination=/exp/webhdfs/hello-renamed.txt
+<<< HTTP 200
+
+>>> GET http://localhost:9870/webhdfs/v1/exp/webhdfs?op=LISTSTATUS&user.name=root
+<<< HTTP 200
+目录内容： ['hello-renamed.txt']
+
+>>> GET http://localhost:9870/webhdfs/v1/?op=GETCONTENTSUMMARY&user.name=root
+<<< HTTP 200
+整个 HDFS：目录 78 个，文件 104 个，占用 313.3 MB

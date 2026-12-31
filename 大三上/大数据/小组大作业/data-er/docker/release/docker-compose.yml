@@ -1,0 +1,145 @@
+name: data-emergency
+
+x-flink: &flink
+  image: data-er-flink:1.0
+  pull_policy: never
+  volumes: ["flink-state:/flink-state"]
+
+services:
+  web:
+    image: data-er-web:1.0
+    pull_policy: never
+    ports: ["127.0.0.1:${WEB_PORT:-8600}:8600"]
+    mem_limit: 900m
+    environment:
+      DATA_ER_KAFKA: kafka:9092
+      DATA_ER_FLINK: http://jobmanager:8081
+      DATA_ER_GATEWAY: http://gateway:8083
+      DATA_ER_DB_HOST: mysql
+      DATA_ER_DB_PORT: 3306
+      DATA_ER_FAKE_LLM: "${SCRIPT_MODE:-0}"
+    volumes: ["config:/config"]
+    depends_on:
+      kafka: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+      gateway: {condition: service_healthy}
+      taskmanager: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8600/api/llm', timeout=5)"]
+      interval: 3s
+      timeout: 10s
+      retries: 50
+
+  kafka:
+    image: data-er-kafka:1.0
+    pull_policy: never
+    mem_limit: 700m
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: 24
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9092"]
+      interval: 3s
+      timeout: 10s
+      retries: 50
+
+  mysql:
+    image: data-er-mysql:1.0
+    pull_policy: never
+    mem_limit: 600m
+    command:
+      - --innodb-buffer-pool-size=160M
+      - --performance-schema=OFF
+      - --max-connections=80
+      - --skip-log-bin
+      - --innodb-flush-log-at-trx-commit=2
+      - --character-set-server=utf8mb4
+      - --default-time-zone=+08:00
+    environment:
+      MYSQL_ROOT_PASSWORD: er_root_local
+      MYSQL_DATABASE: er
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -per_root_local | grep -q alive"]
+      interval: 3s
+      timeout: 10s
+      retries: 50
+
+  jobmanager:
+    <<: *flink
+    command: jobmanager
+    ports: ["127.0.0.1:${FLINK_PORT:-8081}:8081"]
+    mem_limit: 1000m
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: jobmanager
+        jobmanager.memory.process.size: 900m
+        jobmanager.memory.jvm-metaspace.size: 192m
+        rest.address: jobmanager
+        rest.bind-address: 0.0.0.0
+        state.savepoints.dir: file:///flink-state/savepoints
+        state.checkpoints.dir: file:///flink-state/checkpoints
+        execution.checkpointing.interval: 10s
+        parallelism.default: 1
+        restart-strategy.type: fixed-delay
+        restart-strategy.fixed-delay.attempts: 2
+        restart-strategy.fixed-delay.delay: 2s
+
+  taskmanager:
+    <<: *flink
+    command: taskmanager
+    depends_on: [jobmanager]
+    mem_limit: 1700m
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: jobmanager
+        taskmanager.memory.process.size: 1500m
+        taskmanager.memory.managed.fraction: 0.1
+        taskmanager.memory.jvm-metaspace.size: 256m
+        taskmanager.numberOfTaskSlots: 8
+        state.savepoints.dir: file:///flink-state/savepoints
+        state.checkpoints.dir: file:///flink-state/checkpoints
+
+  gateway:
+    <<: *flink
+    command: >
+      bash -c "/opt/flink/bin/sql-gateway.sh start-foreground
+      -Dsql-gateway.endpoint.rest.address=0.0.0.0
+      -Dsql-gateway.endpoint.rest.port=8083"
+    depends_on: [jobmanager]
+    mem_limit: 600m
+    environment:
+      JVM_ARGS: -Xms128m -Xmx320m
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: jobmanager
+        rest.address: jobmanager
+        rest.port: 8081
+        execution.target: remote
+        state.savepoints.dir: file:///flink-state/savepoints
+        state.checkpoints.dir: file:///flink-state/checkpoints
+        execution.checkpointing.interval: 10s
+        parallelism.default: 1
+        restart-strategy.type: fixed-delay
+        restart-strategy.fixed-delay.attempts: 2
+        restart-strategy.fixed-delay.delay: 2s
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/v1/info"]
+      interval: 3s
+      timeout: 10s
+      retries: 50
+
+volumes:
+  flink-state:
+  config:

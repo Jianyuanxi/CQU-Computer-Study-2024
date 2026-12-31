@@ -1,0 +1,32 @@
+{
+  "forms": [
+    {
+      "name": "mini",
+      "displayName": "$string:form_mini",
+      "description": "$string:form_mini_desc",
+      "src": "./ets/widget/pages/MiniCard.ets",
+      "uiSyntax": "arkts",
+      "window": { "designWidth": 720, "autoDesignWidth": true },
+      "colorMode": "dark",
+      "isDynamic": true,
+      "isDefault": true,
+      "updateEnabled": false,
+      "defaultDimension": "2*2",
+      "supportDimensions": ["2*2"]
+    },
+    {
+      "name": "wide",
+      "displayName": "$string:form_wide",
+      "description": "$string:form_wide_desc",
+      "src": "./ets/widget/pages/WideCard.ets",
+      "uiSyntax": "arkts",
+      "window": { "designWidth": 720, "autoDesignWidth": true },
+      "colorMode": "dark",
+      "isDynamic": true,
+      "isDefault": false,
+      "updateEnabled": false,
+      "defaultDimension": "2*4",
+      "supportDimensions": ["2*4"]
+    }
+  ]
+}

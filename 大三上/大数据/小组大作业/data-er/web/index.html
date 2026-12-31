@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据急诊室</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="edge" aria-hidden="true"></div>
+<header class="top">
+  <div class="vitals" id="vitals" aria-live="polite"></div>
+  <div class="brand">
+    <svg class="wing" viewBox="0 0 220 24" aria-hidden="true"><path d="M0 4H150L176 20H220"/><path class="thin" d="M40 10H143L165 24"/></svg>
+    <div><h1>数据急诊室</h1><p class="motto">实时数仓自愈 Agent　先验证，后上线</p></div>
+    <svg class="wing flip" viewBox="0 0 220 24" aria-hidden="true"><path d="M0 4H150L176 20H220"/><path class="thin" d="M40 10H143L165 24"/></svg>
+  </div>
+  <div class="acts">
+    <time id="clock"></time>
+    <a class="link" href="http://127.0.0.1:8081" target="_blank" rel="noopener">Flink 控制台</a>
+    <button id="btnFull" class="btn">全屏</button>
+    <button id="btnStart" class="btn primary">启动流水线</button>
+  </div>
+</header>
+
+<section class="kpis" id="kpis" aria-label="关键指标"></section>
+
+<main>
+  <aside class="col left">
+    <section class="panel">
+      <h2>制造故障<small>Agent 不知道点了哪个</small></h2>
+      <nav class="pick" id="pick"><button data-g="0" aria-pressed="true">常见故障</button><button data-g="1" aria-pressed="false">难题</button></nav>
+      <div id="faults" class="faults"></div>
+      <button id="btnClear" class="btn wide" hidden>上游恢复正常</button>
+      <p id="settle" class="note settle" hidden></p>
+      <details class="custom">
+        <summary>自己出题</summary>
+        <form id="customForm">
+          <label>字段<select name="field"></select></label>
+          <label>操作<select name="op"></select></label>
+          <label>参数<input name="arg" placeholder="倍数、新名字、文字"></label>
+          <label>比例<select name="ratio"><option value="1">全部</option><option value="0.5">一半</option><option value="0.3">三成</option><option value="0.1">一成</option></select></label>
+          <button class="btn" type="submit">注入</button>
+        </form>
+      </details>
+    </section>
+    <section class="panel">
+      <h2>质量监测<small>每 10 秒一个点</small></h2>
+      <div id="dq" class="dq"></div>
+    </section>
+    <section class="panel grow">
+      <h2>历史事故</h2>
+      <ol id="incs" class="incs"></ol>
+    </section>
+  </aside>
+
+  <section class="col mid">
+    <section class="panel line" aria-label="流水线">
+      <svg id="rail" preserveAspectRatio="xMidYMid meet" role="img" aria-label="数据流水线与影子验证支线"><g id="railT"></g><g id="railN"></g></svg>
+    </section>
+    <section class="panel stage">
+      <nav class="tabs" role="tablist" id="midTabs">
+        <button role="tab" data-t="live" aria-selected="true">实时结果</button>
+        <button role="tab" data-t="shadow" aria-selected="false">影子对比</button>
+        <button role="tab" data-t="sql" aria-selected="false">改了什么</button>
+        <button role="tab" data-t="ask" aria-selected="false">与普通问数助手对照</button>
+        <button role="tab" data-t="exp" aria-selected="false">对比实验</button>
+      </nav>
+      <div class="view" data-v="live">
+        <div class="chead"><div id="liveSum" class="sum"></div><div class="legend"><span class="k prod"></span>线上结果<span class="k truth"></span>标准答案（Agent 看不到）</div></div>
+        <div id="chLive" class="chart"></div>
+        <div class="deck">
+          <section><h3>订单来源<small id="mapNote"></small></h3><div id="chMap" class="map"></div></section>
+          <section><h3>英国以外订单<small>近 5 分钟</small></h3><div id="rankC" class="rank"></div><h3>热销商品<small>近 5 分钟金额</small></h3><div id="rankP" class="rank"></div></section>
+          <section><h3>最新入库</h3><table class="rows" id="latest"><thead><tr><th>订单</th><th>商品</th><th class="n">数量</th><th class="n">单价</th><th class="n">金额</th><th>版本</th></tr></thead><tbody></tbody></table></section>
+        </div>
+      </div>
+      <div class="view" data-v="shadow" hidden>
+        <div class="chead"><div id="shSum" class="sum"></div><div class="legend"><span class="k prod"></span>线上现在的结果<span class="k shadow"></span>影子作业的结果</div></div>
+        <div id="chShadow" class="chart short"></div>
+        <div id="checks" class="checks"></div>
+      </div>
+      <div class="view" data-v="sql" hidden><div id="sqlBox" class="sql"></div></div>
+      <div class="view" data-v="ask" hidden>
+        <form id="askForm" class="askbar"><input name="q" value="最近一分钟的销售额是多少？" aria-label="问题"><button class="btn primary" type="submit">两边同时问</button></form>
+        <div class="duel">
+          <section><h3>普通问数助手</h3><p class="note">同一个大模型，只能查业务表，现场真跑</p><div id="askL" class="ans"></div></section>
+          <section><h3>数据急诊室</h3><p class="note">先看数据可不可信，再回答</p><div id="askR" class="ans"></div></section>
+        </div>
+      </div>
+      <div class="view" data-v="exp" hidden><div id="exp"></div></div>
+    </section>
+  </section>
+
+  <aside class="col right">
+    <section class="panel grow flush">
+      <nav class="tabs" role="tablist" id="rTabs">
+        <button role="tab" data-t="case" aria-selected="true">排查过程</button>
+        <button role="tab" data-t="report" aria-selected="false">诊断书</button>
+        <button role="tab" data-t="chat" aria-selected="false">追问</button>
+        <button role="tab" data-t="audit" aria-selected="false">审计</button>
+      </nav>
+      <ol id="flow" class="flowbar" aria-label="处理进度"></ol>
+      <div class="scroll" data-v="case" id="steps"></div>
+      <div class="scroll" data-v="report" id="report" hidden></div>
+      <div class="scroll chatv" data-v="chat" hidden>
+        <div id="chatLog" class="chatlog"></div>
+        <form id="chatForm"><textarea name="t" rows="2" placeholder="问原因、换方案、让它改数据" aria-label="追问"></textarea><button class="btn primary" type="submit">发送</button></form>
+      </div>
+      <div class="scroll" data-v="audit" id="audit" hidden></div>
+      <footer id="gate" class="gate"></footer>
+    </section>
+  </aside>
+</main>
+
+<dialog id="llmDlg" class="dlg" aria-labelledby="llmT">
+  <form id="llmForm" autocomplete="off">
+    <h2 id="llmT">大模型设置</h2>
+    <label>API key<input name="key" type="password" autocomplete="new-password" spellcheck="false"></label>
+    <label>接口地址<input name="base" spellcheck="false" required></label>
+    <label>模型名<input name="model" spellcheck="false" required></label>
+    <div class="three"><label>输入，命中缓存<input name="price_hit" type="number" min="0" step="any" required></label><label>输入，未命中<input name="price_in" type="number" min="0" step="any" required></label><label>输出<input name="price_out" type="number" min="0" step="any" required></label></div>
+    <p class="note">三个单价都是每百万 token 多少元，填空闲时段的价。DeepSeek 工作日 9–12 点、14–18 点是高峰，自动按 2 倍算。OpenAI 格式、支持工具调用的接口都能用。key 只存在这台电脑的 config.toml，下次启动不用再填。</p>
+    <p class="err" id="llmErr" role="alert"></p>
+    <div class="row"><button type="button" class="btn" id="llmNo">取消</button><button type="submit" class="btn primary">测试并保存</button></div>
+  </form>
+</dialog>
+<div id="banner" role="alert"></div>
+<div id="toasts" aria-live="assertive"></div>
+<script src="vendor/echarts.min.js"></script>
+<script src="vendor/diff.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "AI课表：拍照导入课表并用两个大模型交叉验证"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "AI课表"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "AI课表"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "鸿图秀图片编辑"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "鸿图秀：拍照、编辑、分享图片"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "鸿图秀"
+    }
+  ]
+}

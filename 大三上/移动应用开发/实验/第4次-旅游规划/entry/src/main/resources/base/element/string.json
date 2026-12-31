@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "行迹：旅游路线规划与拍照打卡"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "行迹：旅游路线规划与拍照打卡"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "行迹"
+    },
+    {
+      "name": "reason_location",
+      "value": "用于在地图上显示你的位置，并把当前位置设为旅游起点"
+    },
+    {
+      "name": "reason_camera",
+      "value": "用于在景点拍照打卡，照片保存到相册并与地点绑定"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "流光走马灯"
+    },
+    {
+      "name": "module_desc",
+      "value": "可编辑、预览和横屏播放的走马灯工具"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "编辑并横屏播放走马灯文字"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "流光走马灯"
+    }
+  ]
+}

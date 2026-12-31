@@ -1,0 +1,10 @@
+*
+!server/*.py
+!web
+!tests/fake_llm.py
+!data/events.parquet
+!data/sku_profile.csv
+!data/eval.jsonl
+!docker/requirements.lock
+!sql/init.sql
+!flink/lib/*.jar

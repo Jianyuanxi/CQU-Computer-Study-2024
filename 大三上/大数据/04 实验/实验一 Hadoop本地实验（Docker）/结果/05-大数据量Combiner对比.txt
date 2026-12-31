@@ -1,0 +1,66 @@
+
+==================== 5.1 生成语料并上传（块大小 128 MB） ====================
+
+$ hdfs dfs -du -h /input/corpus
+300.4 M  300.4 M  /input/corpus/corpus.txt
+
+$ bash -c hdfs fsck /input/corpus/corpus.txt -files -blocks | grep -E 'blocks|Total blocks|BP-' | head -8
+Connecting to namenode via http://localhost:9870/fsck?ugi=root&files=1&blocks=1&path=%2Finput%2Fcorpus%2Fcorpus.txt
+0. BP-559759295-172.19.0.2-1792236715209:blk_1073741892_1069 len=134217728 Live_repl=1
+1. BP-559759295-172.19.0.2-1792236715209:blk_1073741893_1070 len=134217728 Live_repl=1
+2. BP-559759295-172.19.0.2-1792236715209:blk_1073741894_1071 len=46575997 Live_repl=1
+ Total blocks (validated):	3 (avg. block size 105003817 B)
+ Minimally replicated blocks:	3 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+
+==================== 5.2 不用 Combiner ====================
+作业 corpus-no-combiner 返回码=0 耗时=58 秒
+    Launched map tasks=3
+    Launched reduce tasks=3
+    Map input records=3833410
+    Map output records=46000000
+    Map output materialized bytes=499011489
+    Combine input records=0
+    Combine output records=0
+    Reduce shuffle bytes=499011489
+    Reduce input records=46000000
+    Reduce output records=58104
+    Spilled Records=138000000
+
+==================== 5.3 使用 Combiner（reducer.py 兼作 combiner） ====================
+作业 corpus-with-combiner 返回码=0 耗时=46 秒
+    Launched map tasks=3
+    Launched reduce tasks=2
+    Map input records=3833410
+    Map output records=46000000
+    Map output materialized bytes=2145619
+    Combine input records=46825240
+    Combine output records=999552
+    Reduce shuffle bytes=2145619
+    Reduce input records=174312
+    Reduce output records=58104
+    Spilled Records=1173864
+
+==================== 5.4 两次结果是否一致、高频词 Top 10 ====================
+
+$ bash -c wc -l /tmp/a.txt /tmp/b.txt
+  58104 /tmp/a.txt
+  58104 /tmp/b.txt
+ 116208 total
+
+$ cmp /tmp/a.txt /tmp/b.txt
+结论：有无 Combiner 结果完全一致
+
+$ bash -c sort -t$'\t' -k2,2nr /tmp/b.txt | head -10
+nlmtwq	3986314
+fjg	1992104
+uwbjiz	1326966
+tlr	995206
+fyyjyua	795998
+dgz	664862
+jcfqgxbx	568707
+sxvvg	497469
+mpo	441502
+mhfwdzp	398249

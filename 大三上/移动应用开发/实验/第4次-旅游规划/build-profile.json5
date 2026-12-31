@@ -1,0 +1,67 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\16228\\.ohos\\config\\default_TravelPlan_Y4d0-VlIiU_Bggc2szeC_MXfyfLsWuVA2yC2oDSzLlU=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BA774AC9FC01FA8508E1827389EC35E996FFFFB6D8A14AECCB7DF636E22F7CE2137049196FA0DA3",
+          "profile": "C:\\Users\\16228\\.ohos\\config\\default_TravelPlan_Y4d0-VlIiU_Bggc2szeC_MXfyfLsWuVA2yC2oDSzLlU=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\16228\\.ohos\\config\\default_TravelPlan_Y4d0-VlIiU_Bggc2szeC_MXfyfLsWuVA2yC2oDSzLlU=.p12",
+          "storePassword": "0000001BD73AE76038D1F3C9691B3B87156743B9190B2B660E5F4F3A1B8240704D9357BA99065CCE819008"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "targetSdkVersion": "26.0.0",
+        "compatibleSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ],
+    "capabilities": [
+      {
+        "bundleName": "com.frank.TravelPlan",
+        "config": [
+          {
+            "name": "Map Kit",
+            "capability": "com.huawei.service.mapkit"
+          }
+        ]
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

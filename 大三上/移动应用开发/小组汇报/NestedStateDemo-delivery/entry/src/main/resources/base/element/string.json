@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "ArkTS 嵌套对象状态管理对比"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "V1 与 V2 状态管理实验"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "状态管理实验室"
+    }
+  ]
+}

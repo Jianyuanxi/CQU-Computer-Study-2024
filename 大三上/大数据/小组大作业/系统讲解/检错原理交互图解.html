@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据急诊室 · 主动检错原理</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    background: #F4F7FB;
+    color: #1B2533;
+    font-family: "Microsoft YaHei", -apple-system, sans-serif;
+    line-height: 1.5;
+  }
+  .page {
+    max-width: 1160px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 14px;
+    padding: 22px 26px;
+    box-shadow: 0 4px 18px rgba(19,41,75,0.06);
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 2px solid #13294B;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .top h1 { margin: 0; font-size: 24px; color: #13294B; }
+  .summary {
+    background: #EAF2FA;
+    color: #13294B;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 14.5px;
+    margin-bottom: 16px;
+  }
+  .summary strong { color: #C8322B; }
+
+  /* 4步横向流程 */
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr 24px 1.2fr 24px 1.2fr 24px 1fr;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .step {
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 1.5px solid #DCE4EE;
+    height: 100%;
+  }
+  .step.s1 { background: #EAF2FA; border-color: #2C6DB0; }
+  .step.s2 { background: #E3F4F1; border-color: #1A8C7E; }
+  .step.s3 { background: #FBF3E0; border-color: #B7791F; }
+  .step.s4 { background: #FDEDEC; border-color: #C8322B; }
+  .step h3 { margin: 0 0 6px; font-size: 15px; color: #13294B; }
+  .step.s4 h3 { color: #C8322B; }
+  .step p { margin: 0; font-size: 13px; color: #1B2533; }
+  .arrow { text-align: center; font-size: 18px; font-weight: bold; color: #13294B; }
+
+  /* 下半双栏 */
+  .grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .flow { grid-template-columns: 1fr; gap: 8px; }
+    .arrow { display: none; }
+    .grid { grid-template-columns: 1fr; }
+  }
+  h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    color: #13294B;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th {
+    background: #13294B;
+    color: #fff;
+    text-align: left;
+    padding: 8px 10px;
+  }
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #E5ECF4;
+  }
+  tr:nth-child(even) td { background: #F8FAFD; }
+  .red { color: #C8322B; font-weight: bold; }
+  code {
+    font-family: Consolas, monospace;
+    background: #EEF3F9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  .card {
+    background: #F8FAFD;
+    border: 1px solid #DCE4EE;
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin-bottom: 12px;
+  }
+  .card:last-child { margin-bottom: 0; }
+  .card h3 { margin: 0 0 6px; font-size: 14.5px; color: #13294B; }
+  .card p { margin: 0; font-size: 13.5px; color: #2B3A4D; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <h1>数据急诊室 · 主动检错原理（单页速览）</h1>
+    <span style="font-size:13px;color:#5A6A80;">源码依据：flink.py + core.py</span>
+  </div>
+
+  <div class="summary">
+    <strong>核心思路（宽进严判）：</strong>平时由 <strong>Flink 规则哨兵</strong> 7×24 盯数，每 10 秒对照上游对账单、格式契约和前 3 分钟动态基线检查一遍，<strong>有任何越界立刻报警</strong>（绝不漏报、零大模型费用）；报警后才唤醒 <strong>大模型 Agent</strong> 查样本、辨别真故障还是大促，再写修复 SQL（绝不误修）。
+  </div>
+
+  <div class="flow">
+    <div class="step s1">
+      <h3>1. Kafka 原始流</h3>
+      <p>实时接住订单数据，上游同步写 10 秒对账单 <code>source_ledger</code>。</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step s2">
+      <h3>2. Flink 10 秒体检</h3>
+      <p>独立消费组 <code>er-monitor</code> 每 10 秒聚合成 1 行指标写入 <code>dq_metrics</code>（条数、去重、空值、坏格式、延迟、对数均值）。</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step s3">
+      <h3>3. 规则引擎判定</h3>
+      <p>每秒轮询 1 次，对照 8 条阈值与最近 18 桶（3 分钟）动态基线，命中即打包信号。</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step s4">
+      <h3>4. 唤醒 Agent</h3>
+      <p>生成事故工单，唤醒 Agent 查样本辨真伪、生成修复 SQL 送隔离验证。</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <h2>8 条确定性检错规则（每 10 秒执行）</h2>
+      <table>
+        <thead>
+          <tr><th style="width:24%">检查项</th><th style="width:28%">触发阈值</th><th>专抓故障</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>源头对账</strong></td><td><span class="red">丢数 &gt; 3%</span> / 45秒无数据</td><td>上游丢数、断流</td></tr>
+          <tr><td><strong>重复检测</strong></td><td><span class="red">重复率 &gt; 2%</span></td><td>重复投递、重试风暴</td></tr>
+          <tr><td><strong>字段空值</strong></td><td>5 关键字段任一 <span class="red">&gt; 2%</span></td><td>字段改名、编码丢失</td></tr>
+          <tr><td><strong>格式坏值</strong></td><td><code>TRY_CAST</code> 失败 <span class="red">&gt; 0.5%</span></td><td>带 £ 符号、欧式逗号、毒丸</td></tr>
+          <tr><td><strong>时间偏移</strong></td><td>偏差超 2 分钟 <span class="red">&gt; 2%</span></td><td>时区错位、毫秒变秒</td></tr>
+          <tr><td><strong>单价/数量突变</strong></td><td>对数均值偏离 <span class="red">&gt; 2.2x / 3.5x</span></td><td>元变分(×100)、灰度改单位</td></tr>
+          <tr><td><strong>流量异常</strong></td><td><span class="red">&gt; 1.7x</span> 或 <span class="red">&lt; 0.5x</span> 基线</td><td>大促暴涨（交Agent辨真伪）</td></tr>
+          <tr><td><strong>作业状态</strong></td><td><span class="red">FAILED / RESTARTING</span></td><td>作业直接崩溃</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <h2>三个关键工程设计</h2>
+      <div class="card">
+        <h3>① 为什么用「对数均值」AVG(LN(price))？</h3>
+        <p>普通算术平均容易被偶发的一笔高价大单拉偏造成误报；<strong>自然对数均值</strong>抗大单干扰极强，但对“金额从元改成分（全员 ×100）”这类倍乘错误极度敏感，10 秒即可精准抓获。</p>
+      </div>
+      <div class="card">
+        <h3>② 怎么防止坏数据污染基线？</h3>
+        <p>动态基线保留最近 <strong>18 个正常 10 秒窗口（3 分钟）</strong>，且代码严格规定<strong>只有零异常窗口才更新基线</strong>，故障期间的脏数据不会混入基线。</p>
+      </div>
+      <div class="card">
+        <h3>③ 怎么防止同一故障反复刷屏烧钱？</h3>
+        <p>信号触发后立即进入静音防抖，新信号合并进当前工单、不重复唤醒大模型；需连续 <strong>3 个正常窗口（约 30 秒）</strong>才解除静音，前端配合 40 秒恢复稳定期。</p>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

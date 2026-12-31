@@ -1,0 +1,25 @@
+{
+  "version": "01-v1-state",
+  "duration": 20.073898399999962,
+  "frames": 35,
+  "events": [
+    {
+      "at": 3.471,
+      "action": "modify-button"
+    },
+    {
+      "at": 7.402,
+      "action": "modify-button"
+    },
+    {
+      "at": 11.363,
+      "action": "reset-button"
+    },
+    {
+      "at": 15.353,
+      "action": "modify-button"
+    }
+  ],
+  "capture": "Continuous HDC device snapshots with original capture intervals",
+  "effectiveCaptureFps": 1.74
+}

@@ -1,0 +1,213 @@
+枫: 11-08 02:01:44
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\3c4fa98ec7d4cfd09a9705884e84bc84_720.jpg" />
+
+借清茶一盏: 11-08 02:02:05
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\a942390ae9fe40dd46461e67d80e1c38_720.png" />
+
+借清茶一盏: 11-08 02:02:27
+r1 ip配置
+
+海: 11-08 02:02:39
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\56607f257b3e6dfb7e0f1e992fa2204b_720.jpg" />
+
+海: 11-08 02:02:55
+r1检查路由配置
+
+借清茶一盏: 11-08 02:06:01
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\59bac12820ef2beaa0e1d4c2164f19aa_720.png" />
+
+海: 11-08 02:06:17
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\d9da34102c25920ab1184ec09f7a4553_720.jpg" />
+
+借清茶一盏: 11-08 02:06:25
+r1 ip
+
+海: 11-08 02:06:29
+r1ip配置
+
+借清茶一盏: 11-08 02:06:39
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\0831a8598165cf6ee7a08987a66d2194_720.png" />
+
+借清茶一盏: 11-08 02:06:46
+r2 ip
+
+借清茶一盏: 11-08 02:06:52
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\c9fb64fc13eb59cd6bc85a3c92dec953_720.png" />
+
+借清茶一盏: 11-08 02:07:07
+r2ip配置
+
+借清茶一盏: 11-08 02:10:36
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\23eafbd9a83e4a563395682e2caea7c8_720.png" />
+
+海: 11-08 02:10:46
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\78294910454a7e2b28e4841b600cd1d0_720.jpg" />
+
+借清茶一盏: 11-08 02:10:51
+r2路由重置前
+
+海: 11-08 02:10:55
+r1路由配置
+
+借清茶一盏: 11-08 02:10:56
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\a7d4300f24fb0e56f47428af9b0daf31_720.png" />
+
+借清茶一盏: 11-08 02:11:09
+r2路由重置后
+
+借清茶一盏: 11-08 02:13:11
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\6cbef47616b30e03bff158521c9076db_720.png" />
+
+借清茶一盏: 11-08 02:13:21
+r2路由配置
+
+借清茶一盏: 11-08 02:14:36
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\4f5e63263ead197702cbd447a7511d55_720.png" />
+
+海: 11-08 02:14:40
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\eb7980039248fbcc869cadbb22aa5c32_720.jpg" />
+
+海: 11-08 02:14:51
+r1路由表
+
+借清茶一盏: 11-08 02:14:52
+r2路由表
+
+海: 11-08 02:18:39
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\fb92e33878f1a26bb22dd3b2c433b247_720.jpg" />
+
+海: 11-08 02:18:52
+r1 ping超时
+
+海: 11-08 02:21:50
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\5ddf966c6884858872564fceccd0118c_720.jpg" />
+
+借清茶一盏: 11-08 02:21:51
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\e11b6fb0ffb7eb7543de2b1ff35b13cb_720.png" />
+
+借清茶一盏: 11-08 02:21:56
+静态路由
+
+海: 11-08 02:22:21
+r1静态路由配置
+
+海: 11-08 02:22:50
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\ad38e9e4a5a73441af8acbc775572283_720.jpg" />
+
+海: 11-08 02:23:08
+ri 静态路由配置后ping通
+
+借清茶一盏: 11-08 02:25:01
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\271ff08fb955411e049ec95d25e0c301_720.png" />
+
+借清茶一盏: 11-08 02:25:09
+r2 静态路由配置后ping通
+
+海: 11-08 02:35:58
+tracert /S 本机源IPv6地址 目标地址
+
+
+海: 11-08 02:48:25
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\559fc9a1dbaa1467134fd1066779305b_720.jpg" />
+
+借清茶一盏: 11-08 02:48:29
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Ori\722c90bded715e5b566027394690f57c.png" />
+
+借清茶一盏: 11-08 02:48:30
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\ec509a098e4557955df4c986caf4b005_720.png" />
+
+海: 11-08 02:48:40
+r1缺省路由ping通
+
+借清茶一盏: 11-08 02:48:49
+以上是r1 r2缺省路由配置
+
+借清茶一盏: 11-08 02:49:06
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\ce78cd3f8570155b403cb2607439f3dc_720.png" />
+
+借清茶一盏: 11-08 02:49:16
+r2缺省路由ping通
+
+借清茶一盏: 11-08 02:56:14
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\0c753eb5a5c475970db08434e6b88265_720.png" />
+
+借清茶一盏: 11-08 02:56:21
+实验二查看路由表
+
+借清茶一盏: 11-08 02:56:40
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\65bd87acda94fcad60fa839cc1ca423d_720.png" />
+
+借清茶一盏: 11-08 02:57:53
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\a3db922a48b724c22f828a46300dab7c_720.png" />
+
+海: 11-08 02:58:25
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\58c93e0c9768be43c523cbdf40d91aa6_720.jpg" />
+
+借清茶一盏: 11-08 02:58:37
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\d3d4da657d2a9bfdc936b8e9ede7882c_720.png" />
+
+海: 11-08 02:58:39
+r1 rip ping通
+
+海: 11-08 02:59:03
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\28b0e1a1fc3d7611457618dd4baf81d2_720.jpg" />
+
+借清茶一盏: 11-08 02:59:15
+r2 rip ping通
+
+海: 11-08 02:59:17
+r1 rip 运行状态
+
+借清茶一盏: 11-08 02:59:24
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\370c6cacf6e6ea25595af4e803d8c33e_720.png" />
+
+借清茶一盏: 11-08 03:00:05
+查看rip运行状态
+
+海: 11-08 03:00:45
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\ede17ab55a0ef1801cb0520bf86b452a_720.jpg" />
+
+海: 11-08 03:01:27
+r1 rip 收发协议报文情况
+
+借清茶一盏: 11-08 03:02:03
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\d4d938aae92f1ce87e48e9129ff935b3_720.png" />
+
+借清茶一盏: 11-08 03:02:24
+r2 rip收发协议报文情况
+
+借清茶一盏: 11-08 03:03:54
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\c6133d83888e1ed37314944b41b9c1e6_720.png" />
+
+借清茶一盏: 11-08 03:04:05
+rip抓包
+
+借清茶一盏: 11-08 03:10:59
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\30c4ce2d41c28a0a5290ff9fdb0d9afe_720.png" />
+
+借清茶一盏: 11-08 03:11:10
+r1ospf配置
+
+借清茶一盏: 11-08 03:11:34
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\b2540dd3c142ef37ffe6a9c29e67efb0_720.png" />
+
+借清茶一盏: 11-08 03:11:38
+r2 ospf配置
+
+海: 11-08 03:11:59
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\e000f5eacdaa2506d8db68c542330769_720.jpg" />
+
+借清茶一盏: 11-08 03:12:00
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\a94c28e7cafd9031c7cf270acc887030_720.png" />
+
+借清茶一盏: 11-08 03:12:07
+r2 ping通
+
+海: 11-08 03:12:19
+r1 ospf ping通
+
+借清茶一盏: 11-08 03:12:23
+<img src="file://D:\16228\Documents\Tencent Files\1622828551\nt_qq\nt_data\Pic\2026-11\Thumb\f0dfe26f790364fac55bb863d3edd3c2_720.png" />
+
+借清茶一盏: 11-08 03:12:32
+r2抓包 ospf

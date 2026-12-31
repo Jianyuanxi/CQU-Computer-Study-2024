@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "重庆大学智慧教务 ArkWeb 封装应用"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "渝大掌上"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "渝大掌上"
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+
+==================== 9.1 生成并上传数据（500 万订单 + 20 万用户 + 3000 商品） ====================
+
+$ python3 /shared/case-ecommerce/gen_data.py /tmp/ecom
+users.csv          3.8 MB
+products.csv       0.1 MB
+orders.log       207.0 MB
+
+$ hdfs dfs -put -f /tmp/ecom/orders.log /input/ecom/orders/
+
+$ hdfs dfs -put -f /tmp/ecom/users.csv /input/ecom/users/
+
+$ hdfs dfs -put -f /tmp/ecom/products.csv /input/ecom/products/
+
+$ hdfs dfs -du -h /input/ecom
+207.0 M  207.0 M  /input/ecom/orders
+76.1 K   76.1 K   /input/ecom/products
+3.8 M    3.8 M    /input/ecom/users
+--- orders/orders.log 前 3 行
+O00000000,U165584,P01340,1,1773377426,PAID
+O00000001,U001924,P00317,2,1781736119,PAID
+O00000002,U049491,P02730,1,1783278631,PAID
+--- users/users.csv 前 3 行
+U000001,M,55,四川
+U000002,M,30,山西
+U000003,F,19,黑龙江
+--- products/products.csv 前 3 行
+P00000,手机数码,339124
+P00001,电脑办公,586793
+P00002,家用电器,79283
+
+==================== 9.2 编译 Java 源码并打包 ====================
+
+$ bash -c rm -rf /tmp/ecom-classes && mkdir -p /tmp/ecom-classes && javac -encoding UTF-8 -cp $(hadoop classpath) -d /tmp/ecom-classes /shared/case-ecommerce/src/ecom/*.java && jar cf /tmp/ecom.jar -C /tmp/ecom-classes . && jar tf /tmp/ecom.jar | grep class
+ecom/Jobs$OrderMapper.class
+ecom/Jobs$UserMapper.class
+ecom/Jobs$JoinReducer.class
+ecom/Jobs$ProvincePartitioner.class
+ecom/ProvinceAmountKey.class
+ecom/Jobs.class
+ecom/SalesWritable.class
+ecom/Jobs$AggMapper.class
+ecom/Jobs$TopReducer.class
+ecom/Jobs$Quality.class
+ecom/EcomDriver.class
+ecom/Jobs$ProvinceGrouping.class
+ecom/Jobs$TopMapper.class
+ecom/Jobs$SumReducer.class
+
+==================== 9.3 运行三段作业链 ====================
+
+$ bash -c hadoop jar /tmp/ecom.jar ecom.EcomDriver -D ecom.topn=3 /input/ecom/orders /input/ecom/users /input/ecom/products/products.csv /output/ecom > /tmp/ecom-driver.log 2>&1
+返回码: 0
+    Launched map tasks=3
+    Launched reduce tasks=4
+    Map output records=4686317
+    Combine input records=0
+    Combine output records=0
+    Reduce input groups=208714
+    Reduce shuffle bytes=143654873
+    >>> ecom-1-clean-join SUCCEEDED in 25.0 s (job_1792240112545_0004)
+    COUNTER MALFORMED 9937
+    COUNTER NOT_PAID 499357
+    COUNTER UNKNOWN_PRODUCT 4389
+    COUNTER VALID_ORDER 4486317
+    COUNTER ORPHAN_ORDER 9148
+    COUNTER JOINED_ORDER 4477169
+    Launched map tasks=4
+    Launched reduce tasks=2
+    Map output records=4477169
+    Combine input records=4477169
+    Combine output records=1488
+    Reduce input groups=372
+    Reduce shuffle bytes=56880
+    >>> ecom-2-aggregate SUCCEEDED in 26.3 s (job_1792240112545_0005)
+    Launched map tasks=2
+    Launched reduce tasks=2
+    Map output records=372
+    Combine input records=0
+    Combine output records=0
+    Reduce input groups=31
+    Reduce shuffle bytes=17097
+    >>> ecom-3-topn SUCCEEDED in 19.3 s (job_1792240112545_0006)
+
+==================== 9.4 中间结果（作业 2：省份×品类 聚合，前 5 行） ====================
+
+$ bash -c hdfs dfs -cat /output/ecom/2-agg/part-* | head -5
+上海	家用电器	2544793448	7883
+上海	电脑办公	1654677578	1995
+上海	美妆个护	280979404	9153
+上海	运动户外	815026523	10849
+云南	家用电器	5904209026	18325
+cat: Unable to write to output stream.
+
+$ bash -c hdfs dfs -cat /output/ecom/2-agg/part-* | wc -l
+372
+
+==================== 9.5 最终结果：每省销售额 Top-3 品类（省份 名次 品类 金额(元) 订单数） ====================
+
+$ bash -c hdfs dfs -cat /output/ecom/3-topn/part-* | sort -t$'\t' -k1,1 -k2,2n
+上海	1	珠宝首饰	49968521.81	11102
+上海	2	手机数码	46803582.07	8263
+上海	3	家用电器	25447934.48	7883
+云南	1	电脑办公	160340378.25	18918
+云南	2	家用电器	59042090.26	18325
+云南	3	珠宝首饰	45459028.19	10200
+内蒙古	1	电脑办公	44036179.29	5191
+内蒙古	2	手机数码	33722020.81	5814
+内蒙古	3	珠宝首饰	25382251.40	5709
+北京	1	手机数码	50883783.96	8871
+北京	2	珠宝首饰	45943643.29	10240
+北京	3	电脑办公	40543494.37	4850
+吉林	1	珠宝首饰	33573330.32	7532
+吉林	2	家用电器	22823940.56	6956
+吉林	3	电脑办公	13456490.91	1636
+四川	1	电脑办公	132538204.01	15783
+四川	2	手机数码	112934964.20	19637
+四川	3	家用电器	90535833.52	27509
+天津	1	珠宝首饰	22523481.13	5032
+天津	2	家用电器	15269135.07	4671
+天津	3	手机数码	12236958.79	2149
+宁夏	1	电脑办公	16724992.21	1941
+宁夏	2	手机数码	16390199.84	2749
+宁夏	3	珠宝首饰	9627170.50	2156
+安徽	1	手机数码	122325733.68	21401
+安徽	2	家用电器	84314077.49	25601
+安徽	3	珠宝首饰	82572517.84	18476
+山东	1	电脑办公	447722608.73	52826
+山东	2	手机数码	224355485.13	39261
+山东	3	珠宝首饰	217611061.55	48499
+山西	1	电脑办公	110238976.00	13108
+山西	2	家用电器	31089447.32	9583
+山西	3	手机数码	18231542.46	3215
+广东	1	电脑办公	328779094.19	38957
+广东	2	手机数码	143421015.79	24866
+广东	3	家用电器	95587307.79	29211
+广西	1	电脑办公	153150581.62	17978
+广西	2	手机数码	120674289.85	21088
+广西	3	家用电器	44272149.19	13384
+新疆	1	电脑办公	88303166.01	10398
+新疆	2	手机数码	45994433.08	8195
+新疆	3	家居家装	8873838.82	10157
+江苏	1	电脑办公	286559832.02	33681
+江苏	2	手机数码	148926261.70	25841
+江苏	3	珠宝首饰	63849382.10	14177
+江西	1	手机数码	138853690.75	24440
+江西	2	电脑办公	127754537.03	15014
+江西	3	珠宝首饰	84160603.82	18815
+河北	1	手机数码	159262336.13	27901
+河北	2	电脑办公	95151816.18	11235
+河北	3	珠宝首饰	85483108.76	18694
+河南	1	珠宝首饰	166336682.35	36990
+河南	2	家用电器	142088106.38	43264
+河南	3	手机数码	104812916.11	18213
+浙江	1	电脑办公	173738440.44	20444
+浙江	2	手机数码	151837726.71	26651
+浙江	3	家用电器	50253217.17	15154
+海南	1	手机数码	20182923.05	3491
+海南	2	珠宝首饰	16246909.47	3550
+海南	3	家用电器	8924117.72	2654
+湖北	1	电脑办公	198242328.82	23241
+湖北	2	手机数码	59661818.91	10444
+湖北	3	珠宝首饰	34867858.08	7711
+湖南	1	手机数码	101438614.89	17655
+湖南	2	电脑办公	100494755.21	11868
+湖南	3	珠宝首饰	65504517.00	14650
+甘肃	1	电脑办公	114114750.22	13607
+甘肃	2	手机数码	21654932.30	3755
+甘肃	3	珠宝首饰	11097475.42	2459
+福建	1	电脑办公	102609560.16	12197
+福建	2	珠宝首饰	57964922.78	12957
+福建	3	家用电器	43629146.40	13188
+西藏	1	珠宝首饰	5730637.55	1342
+西藏	2	电脑办公	5280978.79	619
+西藏	3	手机数码	4545156.56	789
+贵州	1	电脑办公	123594098.49	14759
+贵州	2	珠宝首饰	91353307.57	20584
+贵州	3	手机数码	55404872.64	9638
+辽宁	1	电脑办公	119771409.36	14186
+辽宁	2	手机数码	91507535.98	16108
+辽宁	3	珠宝首饰	78839032.01	17545
+重庆	1	手机数码	71550036.01	12551
+重庆	2	家用电器	40810359.18	12256
+重庆	3	珠宝首饰	18048740.00	3893
+陕西	1	电脑办公	138150084.15	16410
+陕西	2	手机数码	81513184.79	14220
+陕西	3	珠宝首饰	58802484.03	13175
+青海	1	电脑办公	17126225.92	2038
+青海	2	手机数码	10067224.14	1745
+青海	3	珠宝首饰	8918740.59	1933
+黑龙江	1	电脑办公	97270826.70	11620
+黑龙江	2	珠宝首饰	56624288.89	12492
+黑龙江	3	手机数码	33698725.40	5802
+
+==================== 9.6 独立复算核对（单机 Python 不经 MapReduce 重新计算） ====================
+
+$ python3 /shared/case-ecommerce/verify.py /tmp/ecom-driver.log 3
+① 数据质量计数器（MapReduce 计数器 vs 单机复算）
+   MALFORMED              9937       9937  一致
+   NOT_PAID             499357     499357  一致
+   UNKNOWN_PRODUCT        4389       4389  一致
+   VALID_ORDER         4486317    4486317  一致
+   ORPHAN_ORDER           9148       9148  一致
+   JOINED_ORDER        4477169    4477169  一致
+
+② 每省 Top-3：MapReduce 93 行，单机复算 93 行
+   逐行完全一致
+
+结论：全部核对通过

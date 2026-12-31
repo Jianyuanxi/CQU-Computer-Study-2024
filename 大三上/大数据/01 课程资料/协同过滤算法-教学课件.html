@@ -1,0 +1,2953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>协同过滤算法 - 交互式教学课件</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --primary: #0D7377;
+  --primary-light: #14A3A8;
+  --primary-dark: #095457;
+  --accent: #F2A365;
+  --accent-dark: #E0894A;
+  --bg-1: #F7F9FA;
+  --bg-2: #EEF2F4;
+  --bg-card: #FFFFFF;
+  --text-1: #1A2B3C;
+  --text-2: #5A6C7D;
+  --text-3: #8A9BAB;
+  --success: #27AE60;
+  --warning: #F39C12;
+  --danger: #E74C3C;
+}
+html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0B3D40; color: var(--text-1); }
+
+/* ===== STAGE ===== */
+#stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+/* ===== SLIDES ===== */
+.slide {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: var(--bg-1);
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  transform: translateX(50px);
+  display: flex; flex-direction: column;
+}
+.slide.active { opacity: 1; visibility: visible; transform: translateX(0); z-index: 2; }
+.slide.prev { opacity: 0; visibility: hidden; transform: translateX(-50px); z-index: 1; }
+
+/* ===== SLIDE HEADER ===== */
+.slide-header {
+  padding: 48px 80px 24px;
+  position: relative;
+}
+.slide-title {
+  font-size: 44px; font-weight: 800; color: var(--primary-dark);
+  letter-spacing: 1px;
+}
+.slide-subtitle {
+  font-size: 20px; color: var(--text-3); font-style: italic;
+  margin-top: 6px; font-weight: 300;
+}
+.slide-header::after {
+  content: ''; position: absolute; bottom: 0; left: 80px;
+  width: 120px; height: 4px;
+  background: linear-gradient(90deg, var(--accent), var(--primary));
+  border-radius: 2px;
+}
+
+/* ===== SLIDE CONTENT ===== */
+.slide-content {
+  flex: 1;
+  padding: 32px 80px 100px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ===== COVER ===== */
+.cover {
+  background: linear-gradient(135deg, #0D7377 0%, #095457 60%, #0B3D40 100%);
+  color: white;
+  align-items: center; justify-content: center;
+  text-align: center;
+  position: relative;
+}
+.cover::before {
+  content: ''; position: absolute; top: -200px; right: -200px;
+  width: 800px; height: 800px;
+  background: radial-gradient(circle, rgba(242,163,101,0.25) 0%, transparent 60%);
+  animation: float 8s ease-in-out infinite;
+}
+.cover::after {
+  content: ''; position: absolute; bottom: -150px; left: -150px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(20,163,168,0.3) 0%, transparent 60%);
+  animation: float 10s ease-in-out infinite reverse;
+}
+@keyframes float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(30px, -30px); } }
+.cover-content { position: relative; z-index: 1; }
+.cover-title { font-size: 72px; font-weight: 900; letter-spacing: 4px; margin-bottom: 16px; }
+.cover-sub { font-size: 28px; font-weight: 300; opacity: 0.85; margin-bottom: 40px; letter-spacing: 2px; }
+.cover-tags { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.cover-tag { padding: 10px 24px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; font-size: 18px; backdrop-filter: blur(10px); }
+.cover-footer { position: absolute; bottom: 40px; left: 0; right: 0; font-size: 16px; opacity: 0.6; z-index: 1; }
+
+/* ===== TOC ===== */
+.toc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 16px; }
+.toc-item {
+  background: var(--bg-card); border-radius: 16px; padding: 28px;
+  box-shadow: 0 4px 16px rgba(13,115,119,0.08);
+  border-left: 6px solid var(--primary);
+  transition: transform 0.3s, box-shadow 0.3s;
+  cursor: pointer;
+}
+.toc-item:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(13,115,119,0.15); }
+.toc-num { font-size: 36px; font-weight: 900; color: var(--primary); opacity: 0.3; }
+.toc-name { font-size: 22px; font-weight: 700; color: var(--text-1); margin: 8px 0; }
+.toc-desc { font-size: 15px; color: var(--text-2); line-height: 1.6; }
+
+/* ===== CARD ===== */
+.card {
+  background: var(--bg-card); border-radius: 16px; padding: 28px;
+  box-shadow: 0 4px 16px rgba(13,115,119,0.08);
+  margin-bottom: 20px;
+}
+.card-title { font-size: 22px; font-weight: 700; color: var(--primary-dark); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+
+/* ===== TWO COL ===== */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+/* ===== FORMULA TABLE ===== */
+.frac {
+  display: inline-table;
+  vertical-align: middle;
+  border-collapse: collapse;
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 700;
+  margin: 0 4px;
+}
+.frac tr td { padding: 2px 8px; text-align: center; line-height: 1.4; }
+.frac .bar td { border-bottom: 2px solid currentColor; padding: 0; height: 2px; font-size: 0; }
+
+/* ===== INFO BOX ===== */
+.info-box {
+  background: #E8F8F5; border-left: 5px solid var(--primary);
+  border-radius: 8px; padding: 16px 20px; margin: 16px 0;
+}
+.info-box-title { font-weight: 700; color: var(--primary-dark); margin-bottom: 6px; font-size: 16px; }
+.info-box-text { font-size: 15px; color: var(--text-2); line-height: 1.7; }
+
+.warn-box {
+  background: #FFF8EC; border-left: 5px solid var(--accent);
+  border-radius: 8px; padding: 16px 20px; margin: 16px 0;
+}
+
+/* ===== STEPS ===== */
+.step-list { counter-reset: step; list-style: none; }
+.step-list li {
+  counter-increment: step;
+  position: relative;
+  padding: 12px 0 12px 48px;
+  font-size: 17px; line-height: 1.7; color: var(--text-2);
+  border-bottom: 1px dashed var(--bg-2);
+}
+.step-list li:last-child { border-bottom: none; }
+.step-list li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 12px;
+  width: 32px; height: 32px; line-height: 32px; text-align: center;
+  background: var(--primary); color: white; border-radius: 50%;
+  font-weight: 700; font-size: 15px;
+}
+
+/* ===== MATRIX TABLE ===== */
+.matrix-table {
+  width: 100%; border-collapse: collapse;
+  font-family: Consolas, monospace;
+  font-size: 18px;
+}
+.matrix-table th, .matrix-table td {
+  padding: 10px 14px; text-align: center;
+  border: 1px solid var(--bg-2);
+}
+.matrix-table th {
+  background: var(--primary); color: white; font-weight: 600;
+}
+.matrix-table td.user-label {
+  background: var(--bg-2); font-weight: 700; color: var(--primary-dark);
+}
+.matrix-table .question { color: var(--text-3); font-style: italic; }
+.matrix-table .highlight { background: #FFF3E0; font-weight: 700; color: var(--accent-dark); }
+.matrix-table .target { background: #E8F8F5; font-weight: 700; color: var(--primary-dark); }
+
+/* ===== INTERACTIVE PANEL ===== */
+.interactive-panel {
+  background: var(--bg-card); border-radius: 20px;
+  padding: 28px; box-shadow: 0 8px 24px rgba(13,115,119,0.1);
+}
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.btn {
+  padding: 10px 22px; border: 2px solid var(--primary);
+  background: white; color: var(--primary);
+  border-radius: 10px; font-size: 16px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn:hover { background: var(--primary); color: white; }
+.btn.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(13,115,119,0.3); }
+.btn-accent { border-color: var(--accent); color: var(--accent-dark); }
+.btn-accent:hover, .btn-accent.active { background: var(--accent); color: white; border-color: var(--accent); }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-dark); }
+
+/* ===== RESULT AREA ===== */
+.result-area {
+  background: var(--bg-2); border-radius: 12px;
+  padding: 20px; margin-top: 16px;
+  min-height: 200px;
+}
+.result-title { font-size: 18px; font-weight: 700; color: var(--primary-dark); margin-bottom: 12px; }
+.step-line {
+  padding: 8px 12px; margin: 6px 0;
+  background: white; border-radius: 8px;
+  font-size: 15px; line-height: 1.6;
+  border-left: 4px solid var(--primary);
+  animation: slideIn 0.4s ease both;
+}
+@keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+.result-final {
+  padding: 14px 18px; margin-top: 12px;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+  color: white; border-radius: 10px; font-weight: 700; font-size: 17px;
+  animation: slideIn 0.5s ease 0.3s both;
+}
+
+/* ===== COMPARE TABLE ===== */
+.compare-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 16px;
+}
+.compare-table th, .compare-table td {
+  padding: 14px 18px; text-align: left;
+  border-bottom: 1px solid var(--bg-2);
+}
+.compare-table th {
+  background: var(--primary); color: white; font-weight: 600;
+}
+.compare-table tr:hover td { background: var(--bg-2); }
+
+/* ===== NAV CONTROLS ===== */
+.nav-controls {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: rgba(11, 61, 64, 0.9); backdrop-filter: blur(10px);
+  padding: 10px 20px; border-radius: 50px;
+  display: flex; align-items: center; gap: 12px;
+  z-index: 100; color: white;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.nav-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,0.15); border: none;
+  color: white; font-size: 18px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.3); }
+.nav-counter { font-size: 16px; font-weight: 600; min-width: 60px; text-align: center; }
+.nav-key {
+  padding: 4px 10px; background: rgba(255,255,255,0.1);
+  border-radius: 6px; font-size: 13px;
+}
+
+/* ===== DARK SLIDE ===== */
+.slide.dark { background: linear-gradient(135deg, #0B3D40 0%, #095457 100%); color: white; }
+.slide.dark .slide-title { color: white; }
+.slide.dark .slide-subtitle { color: rgba(255,255,255,0.6); }
+.slide.dark .slide-header::after { background: linear-gradient(90deg, var(--accent), #fff); }
+
+/* ===== SCROLLBAR ===== */
+.slide-content::-webkit-scrollbar { width: 6px; }
+.slide-content::-webkit-scrollbar-track { background: transparent; }
+.slide-content::-webkit-scrollbar-thumb { background: rgba(13,115,119,0.2); border-radius: 3px; }
+.slide-content::-webkit-scrollbar-thumb:hover { background: rgba(13,115,119,0.4); }
+
+/* ===== UV DECOMPOSITION ===== */
+.uv-matrix-wrap { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 20px 0; flex-wrap: wrap; }
+.uv-matrix { font-family: Consolas, monospace; text-align: center; }
+.uv-matrix table { border-collapse: collapse; }
+.uv-matrix td {
+  width: 40px; height: 40px; text-align: center;
+  border: 1px solid rgba(255,255,255,0.2);
+  font-size: 14px; font-weight: 600;
+}
+.uv-matrix .label { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 6px; }
+
+/* ===== ANIMATION ===== */
+.fade-in { animation: fadeIn 0.6s ease both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ===== ICON BADGE ===== */
+.badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 10px;
+  font-size: 18px; margin-right: 10px;
+}
+.badge-primary { background: #E8F8F5; color: var(--primary); }
+.badge-accent { background: #FFF3E0; color: var(--accent-dark); }
+.badge-success { background: #E8F8F5; color: var(--success); }
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar {
+  position: fixed; top: 0; left: 0; height: 4px;
+  background: linear-gradient(90deg, var(--accent), var(--primary-light));
+  z-index: 200; transition: width 0.4s ease;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1200px) {
+  .slide-title { font-size: 36px; }
+  .slide-header { padding: 36px 50px 20px; }
+  .slide-content { padding: 24px 50px 100px; }
+  .two-col { grid-template-columns: 1fr; }
+  .three-col { grid-template-columns: 1fr; }
+  .toc-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+
+  <!-- 1. COVER -->
+  <section class="slide cover active">
+    <div class="cover-content">
+      <div class="cover-title">协同过滤算法</div>
+      <div class="cover-sub">Collaborative Filtering Algorithm</div>
+      <div class="cover-tags">
+        <span class="cover-tag">🎯 基于用户 UserCF</span>
+        <span class="cover-tag">📦 基于物品 ItemCF</span>
+        <span class="cover-tag">🔢 矩阵分解 UV</span>
+        <span class="cover-tag">💻 交互式演示</span>
+      </div>
+    </div>
+    <div class="cover-footer">推荐系统 · 核心算法 · 交互式教学课件</div>
+  </section>
+
+  <!-- 2. TOC -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">课程目录</div>
+      <div class="slide-subtitle">Course Outline</div>
+    </div>
+    <div class="slide-content">
+      <div class="toc-grid">
+        <div class="toc-item" onclick="goSlide(2)">
+          <div class="toc-num">01</div>
+          <div class="toc-name">协同过滤简介</div>
+          <div class="toc-desc">什么是协同过滤？核心思想与应用场景</div>
+        </div>
+        <div class="toc-item" onclick="goSlide(3)">
+          <div class="toc-num">02</div>
+          <div class="toc-name">效用矩阵</div>
+          <div class="toc-desc">用户-物品评分矩阵的表示方法</div>
+        </div>
+        <div class="toc-item" onclick="goSlide(4)">
+          <div class="toc-num">03</div>
+          <div class="toc-name">UserCF 算法</div>
+          <div class="toc-desc">基于用户的协同过滤原理与公式</div>
+        </div>
+        <div class="toc-item" onclick="goSlide(7)">
+          <div class="toc-num">04</div>
+          <div class="toc-name">UserCF 交互演示</div>
+          <div class="toc-desc">动手计算用户相似度与推荐结果</div>
+        </div>
+        <div class="toc-item" onclick="goSlide(8)">
+          <div class="toc-num">05</div>
+          <div class="toc-name">ItemCF 算法</div>
+          <div class="toc-desc">基于物品的协同过滤原理与公式</div>
+        </div>
+        <div class="toc-item" onclick="goSlide(11)">
+          <div class="toc-num">06</div>
+          <div class="toc-name">ItemCF 交互演示</div>
+          <div class="toc-desc">动手计算物品相似度与推荐结果</div>
+        </div>
+        <div class="toc-item" onclick="goSlide(12)">
+          <div class="toc-num">07</div>
+          <div class="toc-name">UserCF vs ItemCF</div>
+          <div class="toc-desc">两种算法对比与适用场景</div>
+        </div>
+        <div class="toc-item" onclick="goSlide(13)">
+          <div class="toc-num">08</div>
+          <div class="toc-name">UV 矩阵分解</div>
+          <div class="toc-desc">隐语义模型与交替最小二乘法</div>
+        </div>
+        <div class="toc-item" onclick="goSlide(16)">
+          <div class="toc-num">09</div>
+          <div class="toc-name">UV 交互演示</div>
+          <div class="toc-desc">动手体验矩阵分解迭代过程</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2a. 推荐系统是什么 — 三层视角 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">推荐系统是什么？</div>
+      <div class="slide-subtitle">从微观、工业、宏观三个层次理解推荐系统</div>
+    </div>
+    <div class="slide-content">
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="info-box" style="border-left-color: var(--primary);">
+          <div class="info-box-title">🌐 日常生活中的推荐系统</div>
+          <div class="info-box-text" style="font-size:15px;">
+            早晨打开手机，浏览今日头条的新闻推送；在淘宝上寻找心仪的商品；在抖音上刷短视频——背后有一套精密的系统在毫秒间决定你看到什么、错过什么。推荐系统是现代互联网最核心的基础设施之一。
+          </div>
+        </div>
+        <div class="two-col" style="gap:16px;">
+          <div class="card" style="border-top:4px solid var(--primary);">
+            <div class="card-title">🔬 微观视角：两种范式</div>
+            <div style="font-size:14px; color:var(--text-2); line-height:1.8;">
+              <strong>判别式</strong>：Score = f(User, Item, Context)<br>
+              逐一打分，择优推荐<br><br>
+              <strong>生成式</strong>：[I₁,I₂,…,Iₖ] = g(User, Context)<br>
+              直接生成推荐序列
+            </div>
+          </div>
+          <div class="card" style="border-top:4px solid var(--accent);">
+            <div class="card-title">🏭 工业视角：规模化的两条路线</div>
+            <div style="font-size:14px; color:var(--text-2); line-height:1.8;">
+              <strong>判别式</strong>：召回→排序→重排三阶段流水线<br>
+              逐步缩小候选范围<br><br>
+              <strong>生成式</strong>：端到端生成，一个模型直接输出推荐序列
+            </div>
+          </div>
+        </div>
+        <div class="card" style="border-top:4px solid var(--success);">
+          <div class="card-title">🌍 宏观视角：生态系统</div>
+          <div style="font-size:14px; color:var(--text-2); line-height:1.8;">
+            推荐系统的终极目标不是单纯追求技术指标，而是构建<strong>用户、创作者、平台</strong>三方共赢的健康生态。一个技术上"完美"的系统，如果不创造增量价值（如重复推荐购物车中的商品），并非真正优秀。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2b. 理解三个关键要素 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">推荐系统的三个关键要素</div>
+      <div class="slide-subtitle">User · Item · Context — 任何推荐算法的基础</div>
+    </div>
+    <div class="slide-content">
+      <div class="three-col" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
+        <div class="card" style="border-top:4px solid var(--primary);">
+          <div class="card-title">👤 理解用户</div>
+          <div style="font-size:14px; color:var(--text-2); line-height:1.8;">
+            <strong>历史行为</strong>：观看记录、购买记录<br>
+            <strong>显式反馈</strong>：点赞、"不感兴趣"<br>
+            <strong>画像信息</strong>：年龄、地理位置<br>
+            <strong>实时意图</strong>：搜索关键词、会话内点击序列<br><br>
+            <span style="color:var(--text-3);">→ 多维度理解独特个体</span>
+          </div>
+        </div>
+        <div class="card" style="border-top:4px solid var(--accent);">
+          <div class="card-title">📦 理解物品</div>
+          <div style="font-size:14px; color:var(--text-2); line-height:1.8;">
+            <strong>内容属性</strong>：类别、时长、质量<br>
+            <strong>统计属性</strong>：观看数、平均评分<br>
+            <strong>互动趋势</strong>：近期热度变化<br><br><br>
+            <span style="color:var(--text-3);">→ 判断内容质量与受欢迎程度</span>
+          </div>
+        </div>
+        <div class="card" style="border-top:4px solid var(--success);">
+          <div class="card-title">🕐 理解场景</div>
+          <div style="font-size:14px; color:var(--text-2); line-height:1.8;">
+            <strong>时间</strong>：工作日早晨 vs 周末深夜<br>
+            <strong>地点</strong>：拥挤地铁 vs 安静家中<br>
+            <strong>设备</strong>：手机 vs 平板<br><br><br>
+            <span style="color:var(--text-3);">→ 场景决定推荐的成败</span>
+          </div>
+        </div>
+      </div>
+      <div class="info-box" style="margin-top:16px;">
+        <div class="info-box-title">💡 范式分道扬镳之处</div>
+        <div class="info-box-text" style="font-size:15px;">
+          <strong>判别式</strong>问的是"这个用户会喜欢这个物品吗？" → 在有限候选中<strong>择优</strong><br>
+          <strong>生成式</strong>问的是"这个用户接下来想看什么？" → 在开放空间中<strong>创造</strong><br>
+          输入相同（用户+物品+场景），问题截然不同 → 深刻影响系统架构与优化目标
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2c. 工业级推荐系统流水线 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">工业级推荐系统流水线</div>
+      <div class="slide-subtitle">召回 → 排序 → 重排 — 判别式推荐的三阶段架构</div>
+    </div>
+    <div class="slide-content">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:20px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:200px; background:linear-gradient(135deg, #E3F2FD, #BBDEFB); border-radius:12px; padding:16px; text-align:center; border:2px solid #1976D2;">
+          <div style="font-size:22px; font-weight:800; color:#0D47A1;">召回</div>
+          <div style="font-size:13px; color:#1565C0; margin-top:6px;">亿级 → 几千</div>
+          <div style="font-size:12px; color:#1976D2; margin-top:4px;">宁可错杀一千，不可放过一个</div>
+        </div>
+        <div style="font-size:28px; color:var(--text-3);">→</div>
+        <div style="flex:1; min-width:200px; background:linear-gradient(135deg, #FFF3E0, #FFE0B2); border-radius:12px; padding:16px; text-align:center; border:2px solid var(--accent);">
+          <div style="font-size:22px; font-weight:800; color:var(--accent-dark);">排序</div>
+          <div style="font-size:13px; color:#E65100; margin-top:6px;">几千 → 精确打分</div>
+          <div style="font-size:12px; color:#EF6C00; margin-top:4px;">最复杂模型，精度最大化</div>
+        </div>
+        <div style="font-size:28px; color:var(--text-3);">→</div>
+        <div style="flex:1; min-width:200px; background:linear-gradient(135deg, #E8F5E9, #C8E6C9); border-radius:12px; padding:16px; text-align:center; border:2px solid var(--success);">
+          <div style="font-size:22px; font-weight:800; color:#1B5E20;">重排</div>
+          <div style="font-size:13px; color:#2E7D32; margin-top:6px;">打分 → 最终列表</div>
+          <div style="font-size:12px; color:#388E3C; margin-top:4px;">多样性、新颖性、公平性</div>
+        </div>
+      </div>
+      <div class="two-col" style="gap:16px;">
+        <div class="card">
+          <div class="card-title">🔧 各阶段策略</div>
+          <table style="width:100%; font-size:14px; border-collapse:collapse;">
+            <tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:8px; font-weight:700; color:var(--primary-dark);">召回</td>
+              <td style="padding:8px; color:var(--text-2);">简单模型 + 有限特征 → 极致速度</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:8px; font-weight:700; color:var(--accent-dark);">排序</td>
+              <td style="padding:8px; color:var(--text-2);">深度学习模型 + 全量特征 → 精度优先</td>
+            </tr>
+            <tr>
+              <td style="padding:8px; font-weight:700; color:var(--success);">重排</td>
+              <td style="padding:8px; color:var(--text-2);">业务规则 + 体验优化 → 最终列表</td>
+            </tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">⚖️ 生成式替代方案</div>
+          <div style="font-size:14px; color:var(--text-2); line-height:1.8;">
+            生成式推荐将用户历史交互作为"上下文"，通过Transformer自回归解码直接输出推荐序列。<br><br>
+            <strong style="color:var(--success)">消除三大痛点：</strong><br>
+            ① 阶段间目标不一致<br>
+            ② 逐级筛选信息损失<br>
+            ③ 异构模块计算碎片化
+          </div>
+        </div>
+      </div>
+      <div class="info-box" style="margin-top:14px;">
+        <div class="info-box-title">💡 协同过滤在流水线中的位置</div>
+        <div class="info-box-text" style="font-size:14px;">
+          协同过滤是<strong>召回阶段</strong>最重要的方法之一：通过用户-物品共现关系快速从亿级物品库中筛选几千个候选，为后续排序阶段提供高质量的输入。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2d. 推荐算法演进与生态平衡 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">算法演进与生态平衡</div>
+      <div class="slide-subtitle">从纯ID记忆到大模型推理 — 协同过滤在技术全景中的位置</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col" style="gap:16px;">
+        <div>
+          <div class="card">
+            <div class="card-title">📈 推荐算法能力演进</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px; border-left:4px solid var(--primary);">
+                <div style="font-weight:700; color:var(--primary-dark); font-size:14px;">① 纯ID的记忆</div>
+                <div style="font-size:13px; color:var(--text-2);">协同过滤："看过A的人也看了B" — 物品是不透明符号</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px; border-left:4px solid var(--accent);">
+                <div style="font-weight:700; color:var(--accent-dark); font-size:14px;">② 深度学习的泛化</div>
+                <div style="font-size:13px; color:var(--text-2);">特征交叉与序列建模 → 泛化到未见组合，但物品仍是原子ID</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px; border-left:4px solid var(--success);">
+                <div style="font-weight:700; color:var(--success); font-size:14px;">③ 语义ID的理解</div>
+                <div style="font-size:13px; color:var(--text-2);">物品编码为携带语义的Token → 新物品无需行为数据即可推荐</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px; border-left:4px solid #9C27B0;">
+                <div style="font-weight:700; color:#9C27B0; font-size:14px;">④ 大模型的推理</div>
+                <div style="font-size:13px; color:var(--text-2);">显式分析意图、评估匹配、给出推荐理由 → 从模式匹配到推理者</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🌍 推荐系统生态三角</div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div style="background:#E3F2FD; border-radius:10px; padding:14px; border-left:4px solid #1976D2;">
+                <div style="font-weight:700; color:#0D47A1; font-size:15px;">👤 用户与创作者</div>
+                <div style="font-size:13px; color:var(--text-2); line-height:1.7;">
+                  用户：发现感兴趣内容，不被"过滤气泡"困住<br>
+                  创作者：PGC / UGC / AIGC 三种供给模式共存
+                </div>
+              </div>
+              <div style="background:#FFF3E0; border-radius:10px; padding:14px; border-left:4px solid var(--accent);">
+                <div style="font-weight:700; color:var(--accent-dark); font-size:15px;">📦 内容</div>
+                <div style="font-size:13px; color:var(--text-2); line-height:1.7;">
+                  连接用户与创作者的媒介，推荐系统的"原子单位"<br>
+                  避免生态滑向"头部集中、长尾沉没"
+                </div>
+              </div>
+              <div style="background:#E8F5E9; border-radius:10px; padding:14px; border-left:4px solid var(--success);">
+                <div style="font-weight:700; color:#1B5E20; font-size:15px;">🏢 平台</div>
+                <div style="font-size:13px; color:var(--text-2); line-height:1.7;">
+                  生态协调者：优化效果 vs 长期健康<br>
+                  有时需牺牲短期指标换取长期信任
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-title">🎯 准确率陷阱</div>
+            <div class="info-box-text" style="font-size:14px;">
+              用户刚把手机加入购物车，推荐系统推荐这款手机 → 点击率接近100%，但创造<strong>零增量价值</strong>。推荐系统的终极目标是多方共赢的生态平衡，而非单纯的技术指标最大化。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 协同过滤简介 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">什么是协同过滤？</div>
+      <div class="slide-subtitle">What is Collaborative Filtering?</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">💡 核心思想</div>
+            <p style="font-size:17px; color:var(--text-2); line-height:1.9;">
+              <strong style="color:var(--text-1)">"物以类聚，人以群分"</strong><br><br>
+              利用<strong style="color:var(--primary)">群体的行为数据</strong>来进行推荐。<br>
+              不需要内容分析，只需要用户的历史行为。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">🎯 经典例子</div>
+            <p style="font-size:17px; color:var(--text-2); line-height:1.9;">
+              你和小明都喜欢电影 A 和 B<br>
+              → 说明你们品味相似<br>
+              → 小明还喜欢电影 C<br>
+              → <strong style="color:var(--primary)">把 C 推荐给你</strong>
+            </p>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">📂 两大流派</div>
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <div style="background:var(--bg-2); border-radius:12px; padding:18px; border-left:5px solid var(--primary);">
+                <div style="font-size:20px; font-weight:700; color:var(--primary-dark); margin-bottom:6px;">👤 UserCF</div>
+                <div style="font-size:15px; color:var(--text-2);">基于用户的协同过滤<br>找"和你品味相似的人"</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:12px; padding:18px; border-left:5px solid var(--accent);">
+                <div style="font-size:20px; font-weight:700; color:var(--accent-dark); margin-bottom:6px;">📦 ItemCF</div>
+                <div style="font-size:15px; color:var(--text-2);">基于物品的协同过滤<br>找"和你喜欢的东西相似的物品"</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:12px; padding:18px; border-left:5px solid var(--success);">
+                <div style="font-size:20px; font-weight:700; color:var(--success); margin-bottom:6px;">🔢 矩阵分解</div>
+                <div style="font-size:15px; color:var(--text-2);">基于模型的协同过滤<br>用隐因子解释用户偏好</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 效用矩阵 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">效用矩阵</div>
+      <div class="slide-subtitle">Utility Matrix</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">📊 什么是效用矩阵？</div>
+            <p style="font-size:16px; color:var(--text-2); line-height:1.9;">
+              将用户对物品的偏好数据整理成一个 <strong style="color:var(--primary)">m × n 的矩阵</strong>：
+            </p>
+            <ul style="margin:12px 0 12px 20px; font-size:16px; color:var(--text-2); line-height:2;">
+              <li><strong>行</strong>：用户 (User)</li>
+              <li><strong>列</strong>：物品 (Item)</li>
+              <li><strong>元素</strong>：用户对物品的评分 / 行为</li>
+              <li><strong>?</strong>：用户未评分（需要预测）</li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <div class="info-box-title">💡 稀疏性</div>
+            <div class="info-box-text">
+              实际应用中，效用矩阵非常稀疏（99% 以上都是 ?）。<br>
+              协同过滤的核心任务就是<strong>填补这些问号</strong>。
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🎬 示例：电影评分（1-5分）</div>
+            <table class="matrix-table">
+              <thead>
+                <tr><th></th><th>HP1</th><th>HP2</th><th>HP3</th><th>TW</th><th>SW1</th><th>SW2</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="user-label">用户A</td><td>4</td><td>5</td><td class="question">?</td><td class="question">?</td><td class="question">?</td><td>1</td></tr>
+                <tr><td class="user-label">用户B</td><td>5</td><td>5</td><td class="question">?</td><td>4</td><td class="question">?</td><td class="question">?</td></tr>
+                <tr><td class="user-label">用户C</td><td>2</td><td class="question">?</td><td class="question">?</td><td class="question">?</td><td>4</td><td>5</td></tr>
+                <tr><td class="user-label">用户D</td><td class="question">?</td><td class="question">?</td><td>3</td><td class="question">?</td><td class="question">?</td><td class="question">?</td></tr>
+              </tbody>
+            </table>
+            <p style="margin-top:12px; font-size:14px; color:var(--text-3);">
+              HP = 哈利波特 &nbsp; TW = 泰坦尼克号 &nbsp; SW = 星球大战
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. UserCF 原理 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UserCF：基于用户的协同过滤</div>
+      <div class="slide-subtitle">User-based Collaborative Filtering</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">🎯 核心思想</div>
+            <p style="font-size:17px; color:var(--text-2); line-height:1.9;">
+              如果用户 A 和用户 B 有<strong style="color:var(--primary)">相似的喜好</strong>，
+              那么 A 喜欢的东西，B 很可能也喜欢。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">📋 三步流程</div>
+            <ol class="step-list">
+              <li>计算目标用户与所有其他用户的<strong>相似度</strong></li>
+              <li>选出 Top-K 个最相似的用户（近邻）</li>
+              <li>综合近邻的评分，<strong>预测目标用户对未评分物品的兴趣</strong></li>
+            </ol>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">📐 相似度计算方法</div>
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--primary-dark); margin-bottom:4px;">① 余弦相似度 (Cosine)</div>
+                <div style="font-size:14px; color:var(--text-2);">把用户评分看作向量，计算向量夹角的余弦值</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--accent-dark); margin-bottom:4px;">② Pearson 相关系数</div>
+                <div style="font-size:14px; color:var(--text-2);">先减去用户评分均值，消除"打分尺度"差异</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--success); margin-bottom:4px;">③ Jaccard 距离</div>
+                <div style="font-size:14px; color:var(--text-2);">只考虑有无行为，不关心具体分值（隐反馈）</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. UserCF 数学公式 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UserCF 数学公式</div>
+      <div class="slide-subtitle">Mathematical Formulation</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">📐 余弦相似度</div>
+            <div style="background:var(--bg-2); border-radius:12px; padding:24px; text-align:center;">
+              <div style="font-size:18px; color:var(--text-2); margin-bottom:12px;">
+                sim(u, v) = cos(r⃗<sub>u</sub>, r⃗<sub>v</sub>) =
+              </div>
+              <table class="frac" style="color: var(--primary); font-size: 20px;">
+                <tr><td>r⃗<sub>u</sub> · r⃗<sub>v</sub></td></tr>
+                <tr class="bar"><td></td></tr>
+                <tr><td>‖r⃗<sub>u</sub>‖ × ‖r⃗<sub>v</sub>‖</td></tr>
+              </table>
+              <p style="margin-top:16px; font-size:14px; color:var(--text-3);">
+                r⃗<sub>u</sub> = 用户u的评分向量<br>
+                分子 = 向量点积，分母 = 向量模长乘积
+              </p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">📊 Pearson 相关系数</div>
+            <div style="background:var(--bg-2); border-radius:12px; padding:20px; text-align:center;">
+              <div style="font-size:16px; color:var(--text-2); margin-bottom:10px;">
+                sim(u, v) =
+              </div>
+              <table class="frac" style="color: var(--accent-dark); font-size: 15px;">
+                <tr><td>Σ(r<sub>ui</sub> − r̄<sub>u</sub>)(r<sub>vi</sub> − r̄<sub>v</sub>)</td></tr>
+                <tr class="bar"><td></td></tr>
+                <tr><td>√Σ(r<sub>ui</sub>−r̄<sub>u</sub>)² · √Σ(r<sub>vi</sub>−r̄<sub>v</sub>)²</td></tr>
+              </table>
+              <p style="margin-top:12px; font-size:13px; color:var(--text-3);">
+                r̄<sub>u</sub> = 用户u的平均评分 &nbsp; 先中心化再计算
+              </p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🎯 推荐得分公式</div>
+            <div style="background:linear-gradient(135deg, #0B3D40 0%, #0D7377 100%); color:white; border-radius:12px; padding:24px;">
+              <div style="font-size:16px; color:var(--accent); margin-bottom:12px;">用户 u 对物品 i 的预测评分</div>
+              <div style="font-family:Consolas,monospace; font-size:18px; font-weight:700; text-align:center; margin:12px 0;">
+                p(u, i) = Σ<sub>v∈S(u,K)</sub> sim(u,v) · r<sub>vi</sub>
+              </div>
+              <div style="font-size:13px; opacity:0.85; line-height:1.9; margin-top:12px;">
+                S(u,K) = 与用户u最相似的K个用户<br>
+                sim(u,v) = 用户u与用户v的相似度<br>
+                r<sub>vi</sub> = 用户v对物品i的评分
+              </div>
+            </div>
+          </div>
+          <div class="warn-box">
+            <div style="font-weight:700; color:var(--accent-dark); margin-bottom:6px;">⚠️ 注意</div>
+            <div style="font-size:14px; color:var(--text-2); line-height:1.7;">
+              Pearson 相关系数只用<strong>共同评分的物品</strong>计算，
+              比余弦相似度更稳定，但计算更复杂。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. UserCF 推荐流程 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UserCF 推荐生成流程</div>
+      <div class="slide-subtitle">Recommendation Generation Pipeline</div>
+    </div>
+    <div class="slide-content">
+      <div class="card" style="max-width: 900px; margin: 0 auto;">
+        <ol class="step-list">
+          <li>
+            <strong style="color:var(--primary-dark)">计算相似度</strong><br>
+            给定目标用户 u，计算 u 与其他所有用户的相似度（余弦 / Pearson / Jaccard）
+          </li>
+          <li>
+            <strong style="color:var(--primary-dark)">选择 Top-K 近邻</strong><br>
+            按相似度从高到低排序，选取前 K 个最相似的用户作为近邻集合 S(u, K)
+          </li>
+          <li>
+            <strong style="color:var(--primary-dark)">找出候选物品</strong><br>
+            收集近邻用户有过评分、但目标用户 u 未评分的物品集合
+          </li>
+          <li>
+            <strong style="color:var(--primary-dark)">计算推荐得分</strong><br>
+            对每个候选物品 i，用加权求和公式计算预测得分：p(u,i) = Σ<sub>v∈S</sub> sim(u,v) · r<sub>vi</sub>
+          </li>
+          <li>
+            <strong style="color:var(--primary-dark)">生成推荐列表</strong><br>
+            按预测得分从高到低排序，输出 Top-N 推荐结果
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. UserCF 交互演示 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UserCF 交互式计算演示</div>
+      <div class="slide-subtitle">Interactive UserCF Calculation Demo</div>
+    </div>
+    <div class="slide-content">
+      <div class="interactive-panel">
+        <div style="font-size:18px; font-weight:700; color:var(--primary-dark); margin-bottom:12px;">📊 效用矩阵（电影评分 1-5）</div>
+        <table class="matrix-table" style="margin-bottom: 20px;">
+          <thead>
+            <tr><th></th><th>HP1</th><th>HP2</th><th>HP3</th><th>TW</th><th>SW1</th><th>SW2</th><th>SW3</th></tr>
+          </thead>
+          <tbody id="ucfMatrixBody">
+          </tbody>
+        </table>
+
+        <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start;">
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-weight: 700; color: var(--text-1); margin-bottom: 8px;">🎯 选择目标用户</div>
+            <div class="btn-group" id="ucfUserBtns"></div>
+          </div>
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-weight: 700; color: var(--text-1); margin-bottom: 8px;">🔢 选择 K 值</div>
+            <div class="btn-group" id="ucfKBtns">
+              <button class="btn active" onclick="setUcfK(2)">K = 2</button>
+              <button class="btn" onclick="setUcfK(3)">K = 3</button>
+            </div>
+          </div>
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-weight: 700; color: var(--text-1); margin-bottom: 8px;">📐 相似度方法</div>
+            <div class="btn-group" id="ucfSimBtns">
+              <button class="btn active" onclick="setUcfSim('cosine')">余弦</button>
+              <button class="btn" onclick="setUcfSim('pearson')">Pearson</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-area" id="ucfResult">
+          <div class="result-title">💡 操作提示</div>
+          <p style="color:var(--text-2); font-size:15px;">选择目标用户、K值和相似度方法，查看完整的计算过程。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7a. UserCF 皮尔逊相似度与评分预测示例 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UserCF 皮尔逊相似度与评分预测</div>
+      <div class="slide-subtitle">Pearson Correlation & Rating Prediction — 完整手算示例</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">📋 用户评分数据</div>
+            <div style="font-size:13px; color:var(--text-3); margin-bottom:10px;">
+              5 位用户对 5 个物品的评分（1-5），用户1对物品5的评分未知（待预测）
+            </div>
+            <table class="matrix-table" style="font-size:14px;">
+              <thead>
+                <tr><th></th><th>物品1</th><th>物品2</th><th>物品3</th><th>物品4</th><th>物品5</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>用户1</strong></td><td>5</td><td>3</td><td>4</td><td>4</td><td style="color:var(--accent-dark);font-weight:700;">?</td></tr>
+                <tr><td><strong>用户2</strong></td><td>3</td><td>1</td><td>2</td><td>3</td><td>3</td></tr>
+                <tr><td><strong>用户3</strong></td><td>4</td><td>3</td><td>4</td><td>3</td><td>5</td></tr>
+                <tr><td><strong>用户4</strong></td><td>3</td><td>3</td><td>1</td><td>5</td><td>4</td></tr>
+                <tr><td><strong>用户5</strong></td><td>1</td><td>5</td><td>5</td><td>2</td><td>1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-title">📐 三种用户相似度计算方法</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px;">
+                <div style="font-weight:700; color:var(--primary-dark); margin-bottom:4px;">① 杰卡德系数（隐式反馈）</div>
+                <div style="font-size:13px; color:var(--text-2); font-family:Consolas,monospace;">
+                  w(u,v) = |N(u) ∩ N(v)| / |N(u) ∪ N(v)|
+                </div>
+                <div style="font-size:12px; color:var(--text-3); margin-top:4px;">
+                  分子=共同喜欢物品数，分母=两人喜欢物品总数（去重）
+                </div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px;">
+                <div style="font-weight:700; color:var(--accent-dark); margin-bottom:4px;">② 余弦相似度</div>
+                <div style="font-size:13px; color:var(--text-2); font-family:Consolas,monospace;">
+                  w(u,v) = |N(u) ∩ N(v)| / √(|N(u)|·|N(v)|)
+                </div>
+                <div style="font-size:12px; color:var(--text-3); margin-top:4px;">
+                  考虑了用户活跃度差异
+                </div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px;">
+                <div style="font-weight:700; color:var(--success); margin-bottom:4px;">③ 皮尔逊相关系数（有评分数据）</div>
+                <div style="font-size:13px; color:var(--text-2); font-family:Consolas,monospace;">
+                  w(u,v) = Σ(r_ui−r̄u)(r_vi−r̄v) / √(Σ(r_ui−r̄u)²·Σ(r_vi−r̄v)²)
+                </div>
+                <div style="font-size:12px; color:var(--text-3); margin-top:4px;">
+                  中心化处理，消除个人评分习惯差异
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🔢 逐步计算：用户1与用户2的皮尔逊相似度</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="background:#E8F5E9; border-radius:8px; padding:12px 14px; border-left:4px solid var(--success);">
+                <div style="font-weight:700; color:#1B5E20; margin-bottom:4px; font-size:14px;">Step 1: 计算各自平均评分</div>
+                <div style="font-size:14px; color:#2E7D32; font-family:Consolas,monospace;">
+                  r̄₁ = (5+3+4+4)/4 = <strong>4.0</strong><br>
+                  r̄₂ = (3+1+2+3)/4 = <strong>2.25</strong>
+                </div>
+              </div>
+              <div style="background:#E3F2FD; border-radius:8px; padding:12px 14px; border-left:4px solid #1976D2;">
+                <div style="font-weight:700; color:#0D47A1; margin-bottom:4px; font-size:14px;">Step 2: 中心化（评分减去均值）</div>
+                <div style="font-size:14px; color:#1565C0; font-family:Consolas,monospace;">
+                  用户1: (1, −1, 0, 0)<br>
+                  用户2: (0.75, −1.25, −0.25, 0.75)
+                </div>
+              </div>
+              <div style="background:#FFF3E0; border-radius:8px; padding:12px 14px; border-left:4px solid var(--accent);">
+                <div style="font-weight:700; color:var(--accent-dark); margin-bottom:4px; font-size:14px;">Step 3: 计算余弦相似度</div>
+                <div style="font-size:14px; color:#E65100; font-family:Consolas,monospace;">
+                  w₁,₂ = cos(中心化向量)<br>
+                  = <strong>0.852</strong> ✓ 高度相似
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🎯 预测用户1对物品5的评分</div>
+            <div style="background:linear-gradient(135deg, #0B3D40 0%, #0D7377 100%); color:white; border-radius:12px; padding:18px;">
+              <div style="font-size:14px; color:var(--accent); margin-bottom:8px;">
+                找到与用户1最相似的2个用户：用户2(w=0.852) 和 用户3(w=0.7)
+              </div>
+              <div style="font-family:Consolas,monospace; font-size:15px; line-height:2.1;">
+                r̂ = r̄₁ + Σ(w·(r_neighbor − r̄_neighbor)) / Σ(w)<br><br>
+                = 4 + [0.852×(3−2.4) + 0.7×(5−3.8)] / (0.852+0.7)<br>
+                = 4 + (0.511 + 0.84) / 1.552<br>
+                = 4 + 0.87<br>
+                = <strong style="color:var(--accent); font-size:22px;">4.87</strong> ⭐
+              </div>
+            </div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-title">💡 偏置修正的意义</div>
+            <div class="info-box-text" style="font-size:14px;">
+              用户2对物品5评了3分，但用户2的平均评分只有2.25，所以3分对他来说是偏高的评价。用偏置修正公式能更准确地反映"相对于自身标准"的偏好。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7b. UserCF 计算效率优化 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UserCF 计算效率优化</div>
+      <div class="slide-subtitle">从暴力 O(|U|²) 到物品倒排表加速</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">🐌 暴力计算的瓶颈</div>
+            <div style="background:#FFEBEE; border-radius:10px; padding:16px; border-left:4px solid var(--danger); margin-bottom:14px;">
+              <div style="font-weight:700; color:var(--danger); margin-bottom:6px;">复杂度 O(|U|²)</div>
+              <div style="font-size:14px; color:#C62828; line-height:1.7;">
+                遍历所有用户对计算相似度。<br>
+                当用户数 |U| = 100万 时，用户对就有 <strong>5000亿</strong> 种组合！
+              </div>
+            </div>
+            <div class="info-box">
+              <div class="info-box-title">💡 关键观察</div>
+              <div class="info-box-text">
+                大多数用户对之间<strong>没有共同行为物品</strong>，相似度必然为 0。<br>
+                只需计算真正有共现的用户对！
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">⚡ 物品倒排表加速方案</div>
+            <ol class="step-list">
+              <li>
+                <strong style="color:var(--primary-dark)">构建物品-用户倒排表</strong><br>
+                <span style="font-size:14px; color:var(--text-2);">为每个物品维护一个用户交互列表</span>
+              </li>
+              <li>
+                <strong style="color:var(--primary-dark)">遍历物品列表</strong><br>
+                <span style="font-size:14px; color:var(--text-2);">将列表中的用户两两配对，累加共现矩阵 C[u][v]</span>
+              </li>
+              <li>
+                <strong style="color:var(--primary-dark)">归一化</strong><br>
+                <span style="font-size:14px; color:var(--text-2);">C[u][v] / √(|N(u)|·|N(v)|) 得到余弦相似度</span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">📊 优化后复杂度分析</div>
+            <div style="background:#E8F5E9; border-radius:10px; padding:18px; border-left:4px solid var(--success); margin-bottom:14px;">
+              <div style="font-weight:700; color:#1B5E20; margin-bottom:6px;">优化复杂度 O(R · n̄)</div>
+              <div style="font-size:14px; color:#2E7D32; line-height:1.7;">
+                <strong>R</strong> = 总交互数（如 1亿条评分记录）<br>
+                <strong>n̄</strong> = 每个物品的平均用户数<br><br>
+                稀疏数据下 n̄ ≪ |U|，效率远高于暴力计算
+              </div>
+            </div>
+            <div style="background:var(--bg-2); border-radius:10px; padding:16px;">
+              <div style="font-weight:700; color:var(--primary-dark); margin-bottom:8px;">线上推荐流程</div>
+              <div style="font-size:14px; color:var(--text-2); line-height:1.8;">
+                1. 找到与目标用户最相似的 K 个邻居<br>
+                2. 收集邻居交互过的物品作为候选集<br>
+                3. 计算兴趣分数 p(u,i) = Σ w<sub>uv</sub>·r<sub>vi</sub><br>
+                4. 按分数排序，输出 Top-N
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🗂️ 物品倒排表示意图</div>
+            <div style="font-family:Consolas,monospace; font-size:13px; background:var(--bg-2); border-radius:10px; padding:14px; line-height:1.9;">
+              <span style="color:var(--primary);">物品A</span>: [用户1, 用户3, 用户5]<br>
+              <span style="color:var(--primary);">物品B</span>: [用户2, 用户3]<br>
+              <span style="color:var(--primary);">物品C</span>: [用户1, 用户3, 用户4]<br><br>
+              <span style="color:var(--accent-dark);">→ 配对累加：</span><br>
+              C[1,3]+=1, C[1,5]+=1, C[3,5]+=1<br>
+              C[2,3]+=1<br>
+              C[1,3]+=1, C[1,4]+=1, C[3,4]+=1<br><br>
+              <span style="color:var(--success);">→ C[1,3]=2, C[3,4]=1, ...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7c. UserCF Python 代码实践 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UserCF Python 代码实践</div>
+      <div class="slide-subtitle">从评分数据到预测结果的完整实现</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">📝 1. 构造评分数据</div>
+            <div style="background:#1a1a2e; color:#E2E8F0; border-radius:10px; padding:14px; font-family:Consolas,monospace; font-size:12px; line-height:1.8; overflow-x:auto;">
+              <span style="color:#FBBF24;">import</span> numpy <span style="color:#FBBF24;">as</span> np<br><br>
+              user_data = {<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'user1'</span>: {<span style="color:#34D399;">'item1'</span>:<span style="color:#F97316;">5</span>, <span style="color:#34D399;">'item2'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'item3'</span>:<span style="color:#F97316;">4</span>, <span style="color:#34D399;">'item4'</span>:<span style="color:#F97316;">4</span>},<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'user2'</span>: {<span style="color:#34D399;">'item1'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'item2'</span>:<span style="color:#F97316;">1</span>, <span style="color:#34D399;">'item3'</span>:<span style="color:#F97316;">2</span>, <span style="color:#34D399;">'item4'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'item5'</span>:<span style="color:#F97316;">3</span>},<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'user3'</span>: {<span style="color:#34D399;">'item1'</span>:<span style="color:#F97316;">4</span>, <span style="color:#34D399;">'item2'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'item3'</span>:<span style="color:#F97316;">4</span>, <span style="color:#34D399;">'item4'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'item5'</span>:<span style="color:#F97316;">5</span>},<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'user4'</span>: {<span style="color:#34D399;">'item1'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'item2'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'item3'</span>:<span style="color:#F97316;">1</span>, <span style="color:#34D399;">'item4'</span>:<span style="color:#F97316;">5</span>, <span style="color:#34D399;">'item5'</span>:<span style="color:#F97316;">4</span>},<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'user5'</span>: {<span style="color:#34D399;">'item1'</span>:<span style="color:#F97316;">1</span>, <span style="color:#34D399;">'item2'</span>:<span style="color:#F97316;">5</span>, <span style="color:#34D399;">'item3'</span>:<span style="color:#F97316;">5</span>, <span style="color:#34D399;">'item4'</span>:<span style="color:#F97316;">2</span>, <span style="color:#34D399;">'item5'</span>:<span style="color:#F97316;">1</span>},<br>
+              }<br>
+              <span style="color:#64748B;"># 字典存储：避免稀疏矩阵的空缺值</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🔧 2. 计算用户相似度矩阵</div>
+            <div style="background:#1a1a2e; color:#E2E8F0; border-radius:10px; padding:14px; font-family:Consolas,monospace; font-size:12px; line-height:1.8; overflow-x:auto;">
+              <span style="color:#FBBF24;">import</span> pandas <span style="color:#FBBF24;">as</span> pd<br><br>
+              similarity_matrix = pd.DataFrame(<br>
+              &nbsp;&nbsp;np.identity(<span style="color:#F97316;">len</span>(user_data)),<br>
+              &nbsp;&nbsp;index=user_data.keys(),<br>
+              &nbsp;&nbsp;columns=user_data.keys(),<br>
+              )<br><br>
+              <span style="color:#64748B;"># 遍历每对用户，计算皮尔逊相关系数</span><br>
+              <span style="color:#FBBF24;">for</span> u1, items1 <span style="color:#FBBF24;">in</span> user_data.items():<br>
+              &nbsp;&nbsp;<span style="color:#FBBF24;">for</span> u2, items2 <span style="color:#FBBF24;">in</span> user_data.items():<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FBBF24;">if</span> u1 == u2: <span style="color:#FBBF24;">continue</span><br>
+              &nbsp;&nbsp;&nbsp;&nbsp;vec1, vec2 = [], []<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FBBF24;">for</span> item, r1 <span style="color:#FBBF24;">in</span> items1.items():<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;r2 = items2.get(item, <span style="color:#F97316;">-1</span>)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FBBF24;">if</span> r2 == <span style="color:#F97316;">-1</span>: <span style="color:#FBBF24;">continue</span><br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;vec1.append(r1); vec2.append(r2)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;similarity_matrix[u1][u2] = np.corrcoef(vec1, vec2)[<span style="color:#F97316;">0</span>][<span style="color:#F97316;">1</span>]
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🎯 3. 找相似用户 & 预测评分</div>
+            <div style="background:#1a1a2e; color:#E2E8F0; border-radius:10px; padding:14px; font-family:Consolas,monospace; font-size:12px; line-height:1.8; overflow-x:auto;">
+              <span style="color:#64748B;"># 找与user1最相似的2个用户（排除自己）</span><br>
+              target_user = <span style="color:#34D399;">'user1'</span><br>
+              num = <span style="color:#F97316;">2</span><br>
+              sim_users = similarity_matrix[target_user]\<br>
+              &nbsp;&nbsp;.sort_values(ascending=<span style="color:#F97316;">False</span>)[<span style="color:#F97316;">1</span>:num+<span style="color:#F97316;">1</span>].index.tolist()<br>
+              <span style="color:#64748B;"># 结果: ['user2', 'user3']</span><br><br>
+              <span style="color:#64748B;"># 基于皮尔逊预测评分</span><br>
+              target_item = <span style="color:#34D399;">'item5'</span><br>
+              weighted = <span style="color:#F97316;">0</span>; corr_sum = <span style="color:#F97316;">0</span><br>
+              <span style="color:#FBBF24;">for</span> user <span style="color:#FBBF24;">in</span> sim_users:<br>
+              &nbsp;&nbsp;corr = similarity_matrix[target_user][user]<br>
+              &nbsp;&nbsp;u_mean = np.<span style="color:#FBBF24;">mean</span>(<span style="color:#F97316;">list</span>(user_data[user].values()))<br>
+              &nbsp;&nbsp;weighted += corr * (user_data[user][target_item] - u_mean)<br>
+              &nbsp;&nbsp;corr_sum += corr<br>
+              t_mean = np.<span style="color:#FBBF24;">mean</span>(<span style="color:#F97316;">list</span>(user_data[target_user].values()))<br>
+              pred = t_mean + weighted / corr_sum
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">📊 运行结果</div>
+            <div style="background:linear-gradient(135deg, #0B3D40 0%, #0D7377 100%); color:white; border-radius:12px; padding:18px;">
+              <div style="font-size:14px; color:var(--accent); margin-bottom:10px;">与用户1最相似的2个用户：</div>
+              <div style="font-family:Consolas,monospace; font-size:16px; margin-bottom:14px;">
+                ['user2', 'user3']
+              </div>
+              <div style="font-size:14px; color:var(--accent); margin-bottom:10px;">用户1对物品5的预测评分：</div>
+              <div style="font-size:32px; font-weight:800; color:var(--accent); text-align:center;">
+                4.87 ⭐
+              </div>
+              <div style="font-size:13px; opacity:0.8; text-align:center; margin-top:8px;">
+                与手算结果完全一致 ✓
+              </div>
+            </div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-title">💡 实验评估指标</div>
+            <div class="info-box-text" style="font-size:14px;">
+              在完整数据集上运行 UserCF，典型指标：<br>
+              Hit Rate@10 ≈ 0.69, Precision@10 ≈ 0.16<br>
+              <span style="font-size:13px; color:var(--text-3);">来源：fun-rec 框架实验结果</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. ItemCF 原理 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">ItemCF：基于物品的协同过滤</div>
+      <div class="slide-subtitle">Item-based Collaborative Filtering</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">🎯 核心思想</div>
+            <p style="font-size:17px; color:var(--text-2); line-height:1.9;">
+              如果物品 i 和物品 j <strong style="color:var(--accent-dark)">经常被同一批用户喜欢</strong>，
+              那么喜欢 i 的用户，很可能也喜欢 j。
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">📋 三步流程</div>
+            <ol class="step-list">
+              <li>计算物品之间的<strong>相似度</strong>（基于用户行为重合度）</li>
+              <li>对用户喜欢的每个物品，找出 Top-K 个相似物品</li>
+              <li>综合相似度与用户评分，<strong>预测用户对未评分物品的兴趣</strong></li>
+            </ol>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">📐 相似度计算方法</div>
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--primary-dark); margin-bottom:4px;">① 基于共同用户数</div>
+                <div style="font-size:14px; color:var(--text-2);">同时喜欢物品i和j的用户数 / √(|N(i)|·|N(j)|)</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--accent-dark); margin-bottom:4px;">② IUF 修正</div>
+                <div style="font-size:14px; color:var(--text-2);">降低活跃用户的权重，惩罚"什么都喜欢"的用户</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--success); margin-bottom:4px;">③ 余弦 / Pearson</div>
+                <div style="font-size:14px; color:var(--text-2);">把物品看作向量，用评分向量计算相似度</div>
+              </div>
+            </div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-title">💡 为什么 ItemCF 更常用？</div>
+            <div class="info-box-text">
+              物品数量通常远少于用户数量，物品相似度矩阵更稳定，<br>
+              可以离线预计算，推荐时直接查表，速度更快。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. ItemCF 数学公式 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">ItemCF 数学公式</div>
+      <div class="slide-subtitle">Mathematical Formulation</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">📐 物品相似度（余弦形式）</div>
+            <div style="background:var(--bg-2); border-radius:12px; padding:24px; text-align:center;">
+              <div style="font-size:18px; color:var(--text-2); margin-bottom:12px;">
+                sim(i, j) =
+              </div>
+              <table class="frac" style="color: var(--primary); font-size: 20px;">
+                <tr><td>|N(i) ∩ N(j)|</td></tr>
+                <tr class="bar"><td></td></tr>
+                <tr><td>√(|N(i)| × |N(j)|)</td></tr>
+              </table>
+              <p style="margin-top:16px; font-size:14px; color:var(--text-3);">
+                N(i) = 对物品i有行为的用户集合<br>
+                分子 = 同时喜欢i和j的用户数
+              </p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🔧 IUF 修正相似度</div>
+            <div style="background:var(--bg-2); border-radius:12px; padding:20px; text-align:center;">
+              <div style="font-size:16px; color:var(--text-2); margin-bottom:10px;">
+                sim(i, j) =
+              </div>
+              <table class="frac" style="color: var(--accent-dark); font-size: 14px;">
+                <tr><td>Σ<sub>u∈N(i)∩N(j)</sub> 1 / log(1+|N(u)|)</td></tr>
+                <tr class="bar"><td></td></tr>
+                <tr><td>√(|N(i)| × |N(j)|)</td></tr>
+              </table>
+              <p style="margin-top:12px; font-size:13px; color:var(--text-3);">
+                IUF = Inverse User Frequency<br>
+                用户行为越多，权重越小
+              </p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🎯 推荐得分公式</div>
+            <div style="background:linear-gradient(135deg, #0B3D40 0%, #0D7377 100%); color:white; border-radius:12px; padding:24px;">
+              <div style="font-size:16px; color:var(--accent); margin-bottom:12px;">用户 u 对物品 j 的预测评分</div>
+              <div style="font-family:Consolas,monospace; font-size:18px; font-weight:700; text-align:center; margin:12px 0;">
+                p(u, j) = Σ<sub>i∈N(u)∩S(j,K)</sub> sim(j,i) · r<sub>ui</sub>
+              </div>
+              <div style="font-size:13px; opacity:0.85; line-height:1.9; margin-top:12px;">
+                N(u) = 用户u有行为的物品集合<br>
+                S(j,K) = 与物品j最相似的K个物品<br>
+                sim(j,i) = 物品j与物品i的相似度<br>
+                r<sub>ui</sub> = 用户u对物品i的评分
+              </div>
+            </div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-title">💡 推导思路</div>
+            <div class="info-box-text">
+              对用户u喜欢的每个物品i，找到其相似物品j，<br>
+              用相似度加权求和，得到u对j的兴趣预测。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. ItemCF 推荐流程 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">ItemCF 推荐生成流程</div>
+      <div class="slide-subtitle">Recommendation Generation Pipeline</div>
+    </div>
+    <div class="slide-content">
+      <div class="card" style="max-width: 900px; margin: 0 auto;">
+        <ol class="step-list">
+          <li>
+            <strong style="color:var(--accent-dark)">构建物品相似度矩阵</strong><br>
+            遍历所有用户行为，统计每对物品被共同喜欢的次数，计算物品间相似度（可离线预计算）
+          </li>
+          <li>
+            <strong style="color:var(--accent-dark)">获取用户历史行为</strong><br>
+            找出目标用户 u 有过评分/行为的物品集合 N(u)
+          </li>
+          <li>
+            <strong style="color:var(--accent-dark)">找出候选相似物品</strong><br>
+            对每个 i ∈ N(u)，从相似度矩阵中取出 Top-K 个最相似的物品
+          </li>
+          <li>
+            <strong style="color:var(--accent-dark)">计算推荐得分</strong><br>
+            对每个候选物品 j，加权求和：p(u,j) = Σ<sub>i∈N(u)∩S(j,K)</sub> sim(j,i) · r<sub>ui</sub>
+          </li>
+          <li>
+            <strong style="color:var(--accent-dark)">生成推荐列表</strong><br>
+            按预测得分从高到低排序，过滤掉用户已评分的物品，输出 Top-N
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12. ItemCF 交互演示 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">ItemCF 交互式计算演示</div>
+      <div class="slide-subtitle">Interactive ItemCF Calculation Demo</div>
+    </div>
+    <div class="slide-content">
+      <div class="interactive-panel">
+        <div style="font-size:18px; font-weight:700; color:var(--primary-dark); margin-bottom:12px;">📊 效用矩阵（电影评分 1-5）</div>
+        <table class="matrix-table" style="margin-bottom: 20px;">
+          <thead>
+            <tr><th></th><th>HP1</th><th>HP2</th><th>HP3</th><th>TW</th><th>SW1</th><th>SW2</th><th>SW3</th></tr>
+          </thead>
+          <tbody id="icfMatrixBody">
+          </tbody>
+        </table>
+
+        <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start;">
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-weight: 700; color: var(--text-1); margin-bottom: 8px;">🎬 选择目标物品对</div>
+            <div class="btn-group" id="icfItemBtns"></div>
+          </div>
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-weight: 700; color: var(--text-1); margin-bottom: 8px;">👤 选择目标用户（推荐）</div>
+            <div class="btn-group" id="icfUserBtns"></div>
+          </div>
+        </div>
+
+        <div class="result-area" id="icfResult">
+          <div class="result-title">💡 操作提示</div>
+          <p style="color:var(--text-2); font-size:15px;">选择两个物品计算相似度，或选择用户查看推荐结果。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12a. ItemCF 皮尔逊相似度与评分预测示例 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">ItemCF 皮尔逊相似度与评分预测</div>
+      <div class="slide-subtitle">Pearson Correlation & Rating Prediction — 完整手算示例</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">📋 用户评分数据</div>
+            <div style="font-size:13px; color:var(--text-3); margin-bottom:10px;">
+              5 位用户对 5 个物品的评分（1-5），用户1对物品5的评分未知（待预测）
+            </div>
+            <table class="matrix-table" style="font-size:14px;">
+              <thead>
+                <tr><th></th><th>用户1</th><th>用户2</th><th>用户3</th><th>用户4</th><th>用户5</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>物品1</strong></td><td>5</td><td>3</td><td>4</td><td>3</td><td>1</td></tr>
+                <tr><td><strong>物品2</strong></td><td>3</td><td>1</td><td>3</td><td>3</td><td>5</td></tr>
+                <tr><td><strong>物品3</strong></td><td>4</td><td>2</td><td>4</td><td>1</td><td>5</td></tr>
+                <tr><td><strong>物品4</strong></td><td>4</td><td>3</td><td>3</td><td>5</td><td>2</td></tr>
+                <tr style="background:#FFF3E0;"><td><strong>物品5</strong></td><td style="color:var(--accent-dark);font-weight:700;">?</td><td>3</td><td>5</td><td>4</td><td>1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-title">📐 皮尔逊相关系数公式</div>
+            <div style="background:var(--bg-2); border-radius:12px; padding:18px; text-align:center;">
+              <table class="frac" style="color: var(--primary); font-size: 16px;">
+                <tr><td>Σ<sub>u∈Uij</sub>(r<sub>ui</sub>−r̄<sub>i</sub>)(r<sub>uj</sub>−r̄<sub>j</sub>)</td></tr>
+                <tr class="bar"><td></td></tr>
+                <tr><td>√(Σ(r<sub>ui</sub>−r̄<sub>i</sub>)²) · √(Σ(r<sub>uj</sub>−r̄<sub>j</sub>)²)</td></tr>
+              </table>
+              <p style="margin-top:12px; font-size:13px; color:var(--text-3);">
+                U<sub>ij</sub> = 同时评价过物品i和j的用户集合<br>
+                r̄<sub>i</sub> = 物品i的平均评分<br>
+                中心化处理消除评分分布差异
+              </p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🔢 逐步计算：物品5与物品1的相似度</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="background:#E8F5E9; border-radius:8px; padding:12px 14px; border-left:4px solid var(--success);">
+                <div style="font-weight:700; color:#1B5E20; margin-bottom:4px; font-size:14px;">Step 1: 计算平均评分（用用户2~5）</div>
+                <div style="font-size:14px; color:#2E7D32; font-family:Consolas,monospace;">
+                  r̄₅ = (3+5+4+1)/4 = <strong>3.25</strong><br>
+                  r̄₁ = (3+4+3+1)/4 = <strong>2.75</strong>
+                </div>
+              </div>
+              <div style="background:#E3F2FD; border-radius:8px; padding:12px 14px; border-left:4px solid #1976D2;">
+                <div style="font-weight:700; color:#0D47A1; margin-bottom:4px; font-size:14px;">Step 2: 中心化（评分减去均值）</div>
+                <div style="font-size:14px; color:#1565C0; font-family:Consolas,monospace;">
+                  物品5: (−0.25, 1.75, 0.75, −2.25)<br>
+                  物品1: (0.25, 1.25, 0.25, −1.75)
+                </div>
+              </div>
+              <div style="background:#FFF3E0; border-radius:8px; padding:12px 14px; border-left:4px solid var(--accent);">
+                <div style="font-weight:700; color:var(--accent-dark); margin-bottom:4px; font-size:14px;">Step 3: 计算余弦相似度</div>
+                <div style="font-size:14px; color:#E65100; font-family:Consolas,monospace;">
+                  w₅,₁ = cos(中心化向量)<br>
+                  = <strong>0.969</strong> ✓ 高度相似
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🎯 预测用户1对物品5的评分</div>
+            <div style="background:linear-gradient(135deg, #0B3D40 0%, #0D7377 100%); color:white; border-radius:12px; padding:18px;">
+              <div style="font-size:14px; color:var(--accent); margin-bottom:8px;">找到与物品5最相似的2个物品：物品1(w=0.97) 和 物品4(w=0.58)</div>
+              <div style="font-family:Consolas,monospace; font-size:15px; line-height:2.1;">
+                r̂ = r̄₅ + Σ(w·(r_user − r̄_item)) / Σ(w)<br><br>
+                = 3.25 + [0.97×(5−3.2) + 0.58×(4−3.4)] / (0.97+0.58)<br>
+                = 3.25 + (1.746 + 0.348) / 1.55<br>
+                = 3.25 + 1.35<br>
+                = <strong style="color:var(--accent); font-size:22px;">4.6</strong> ⭐
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12b. ItemCF 计算效率优化 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">ItemCF 计算效率优化</div>
+      <div class="slide-subtitle">从暴力 O(|I|²·|U|) 到倒排表加速</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">🐌 暴力计算的瓶颈</div>
+            <div style="background:#FFEBEE; border-radius:10px; padding:16px; border-left:4px solid var(--danger); margin-bottom:14px;">
+              <div style="font-weight:700; color:var(--danger); margin-bottom:6px;">复杂度 O(|I|² · |U|)</div>
+              <div style="font-size:14px; color:#C62828; line-height:1.7;">
+                遍历所有物品对，对每对物品遍历所有用户检查是否共现。<br>
+                当物品数 |I| = 10万 时，物品对就有 <strong>50亿</strong> 种组合！
+              </div>
+            </div>
+            <div class="info-box">
+              <div class="info-box-title">💡 关键观察</div>
+              <div class="info-box-text">
+                大多数物品对之间<strong>没有共同用户</strong>，相似度必然为 0。<br>
+                只需计算真正有共现的物品对！
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">⚡ 倒排表加速方案</div>
+            <ol class="step-list">
+              <li>
+                <strong style="color:var(--primary-dark)">构建用户-物品倒排表</strong><br>
+                <span style="font-size:14px; color:var(--text-2);">为每个用户维护一个物品交互列表</span>
+              </li>
+              <li>
+                <strong style="color:var(--primary-dark)">遍历用户列表</strong><br>
+                <span style="font-size:14px; color:var(--text-2);">将列表中的物品两两配对，累加共现矩阵 C[i][j]</span>
+              </li>
+              <li>
+                <strong style="color:var(--primary-dark)">归一化</strong><br>
+                <span style="font-size:14px; color:var(--text-2);">C[i][j] / √(|N(i)|·|N(j)|) 得到余弦相似度</span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">📊 优化后复杂度分析</div>
+            <div style="background:#E8F5E9; border-radius:10px; padding:18px; border-left:4px solid var(--success); margin-bottom:14px;">
+              <div style="font-weight:700; color:#1B5E20; margin-bottom:6px;">优化复杂度 O(R · m̄)</div>
+              <div style="font-size:14px; color:#2E7D32; line-height:1.7;">
+                <strong>R</strong> = 总交互数（如 1亿条评分记录）<br>
+                <strong>m̄</strong> = 用户平均交互物品数（如 50）<br><br>
+                实际只需 ~50亿次操作 → 远少于暴力计算
+              </div>
+            </div>
+            <div style="background:var(--bg-2); border-radius:10px; padding:16px;">
+              <div style="font-weight:700; color:var(--primary-dark); margin-bottom:8px;">稀疏数据场景优势</div>
+              <div style="font-size:14px; color:var(--text-2); line-height:1.7;">
+                由于 m̄ ≪ |I|（用户平均只交互几十个物品，而总物品数达数万），<br>
+                倒排表方案效率<strong>远高于</strong>暴力计算。
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🗂️ 倒排表示意图</div>
+            <div style="font-family:Consolas,monospace; font-size:13px; background:var(--bg-2); border-radius:10px; padding:14px; line-height:1.9;">
+              <span style="color:var(--primary);">用户A</span>: [物品1, 物品3, 物品5]<br>
+              <span style="color:var(--primary);">用户B</span>: [物品2, 物品3]<br>
+              <span style="color:var(--primary);">用户C</span>: [物品1, 物品3, 物品4]<br><br>
+              <span style="color:var(--accent-dark);">→ 配对累加：</span><br>
+              C[1,3]+=1, C[1,5]+=1, C[3,5]+=1<br>
+              C[2,3]+=1<br>
+              C[1,3]+=1, C[1,4]+=1, C[3,4]+=1<br><br>
+              <span style="color:var(--success);">→ C[1,3]=2, C[3,4]=1, ...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12c. ItemCF 代码实践 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">ItemCF Python 代码实践</div>
+      <div class="slide-subtitle">从评分数据到预测结果的完整实现</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">📝 1. 构造评分数据</div>
+            <div style="background:#1a1a2e; color:#E2E8F0; border-radius:10px; padding:14px; font-family:Consolas,monospace; font-size:12px; line-height:1.8; overflow-x:auto;">
+              <span style="color:#FBBF24;">import</span> numpy <span style="color:#FBBF24;">as</span> np<br><br>
+              item_data = {<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'item1'</span>: {<span style="color:#34D399;">'user1'</span>:<span style="color:#F97316;">5</span>, <span style="color:#34D399;">'user2'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'user3'</span>:<span style="color:#F97316;">4</span>, <span style="color:#34D399;">'user4'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'user5'</span>:<span style="color:#F97316;">1</span>},<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'item2'</span>: {<span style="color:#34D399;">'user1'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'user2'</span>:<span style="color:#F97316;">1</span>, <span style="color:#34D399;">'user3'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'user4'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'user5'</span>:<span style="color:#F97316;">5</span>},<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'item3'</span>: {<span style="color:#34D399;">'user1'</span>:<span style="color:#F97316;">4</span>, <span style="color:#34D399;">'user2'</span>:<span style="color:#F97316;">2</span>, <span style="color:#34D399;">'user3'</span>:<span style="color:#F97316;">4</span>, <span style="color:#34D399;">'user4'</span>:<span style="color:#F97316;">1</span>, <span style="color:#34D399;">'user5'</span>:<span style="color:#F97316;">5</span>},<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'item4'</span>: {<span style="color:#34D399;">'user1'</span>:<span style="color:#F97316;">4</span>, <span style="color:#34D399;">'user2'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'user3'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'user4'</span>:<span style="color:#F97316;">5</span>, <span style="color:#34D399;">'user5'</span>:<span style="color:#F97316;">2</span>},<br>
+              &nbsp;&nbsp;<span style="color:#34D399;">'item5'</span>: {<span style="color:#34D399;">'user2'</span>:<span style="color:#F97316;">3</span>, <span style="color:#34D399;">'user3'</span>:<span style="color:#F97316;">5</span>, <span style="color:#34D399;">'user4'</span>:<span style="color:#F97316;">4</span>, <span style="color:#34D399;">'user5'</span>:<span style="color:#F97316;">1</span>},<br>
+              }
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🔧 2. 计算相似度矩阵</div>
+            <div style="background:#1a1a2e; color:#E2E8F0; border-radius:10px; padding:14px; font-family:Consolas,monospace; font-size:12px; line-height:1.8; overflow-x:auto;">
+              <span style="color:#FBBF24;">import</span> pandas <span style="color:#FBBF24;">as</span> pd<br><br>
+              similarity_matrix = pd.DataFrame(<br>
+              &nbsp;&nbsp;np.identity(<span style="color:#F97316;">len</span>(item_data)),<br>
+              &nbsp;&nbsp;index=item_data.keys(),<br>
+              &nbsp;&nbsp;columns=item_data.keys(),<br>
+              )<br><br>
+              <span style="color:#64748B;"># 遍历每对物品，计算皮尔逊相关系数</span><br>
+              <span style="color:#FBBF24;">for</span> i1, users1 <span style="color:#FBBF24;">in</span> item_data.items():<br>
+              &nbsp;&nbsp;<span style="color:#FBBF24;">for</span> i2, users2 <span style="color:#FBBF24;">in</span> item_data.items():<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FBBF24;">if</span> i1 == i2: <span style="color:#FBBF24;">continue</span><br>
+              &nbsp;&nbsp;&nbsp;&nbsp;vec1, vec2 = [], []<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FBBF24;">for</span> user, r1 <span style="color:#FBBF24;">in</span> users1.items():<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;r2 = users2.get(user, <span style="color:#F97316;">-1</span>)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FBBF24;">if</span> r2 == <span style="color:#F97316;">-1</span>: <span style="color:#FBBF24;">continue</span><br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;vec1.append(r1); vec2.append(r2)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;similarity_matrix[i1][i2] = np.corrcoef(vec1, vec2)[<span style="color:#F97316;">0</span>][<span style="color:#F97316;">1</span>]
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🎯 3. 找相似物品 & 预测评分</div>
+            <div style="background:#1a1a2e; color:#E2E8F0; border-radius:10px; padding:14px; font-family:Consolas,monospace; font-size:12px; line-height:1.8; overflow-x:auto;">
+              <span style="color:#64748B;"># 找与item5最相似的2个物品（user1评分过的）</span><br>
+              target_user = <span style="color:#34D399;">'user1'</span><br>
+              target_item = <span style="color:#34D399;">'item5'</span><br>
+              num = <span style="color:#F97316;">2</span><br>
+              sim_items = []<br>
+              sim_list = similarity_matrix[target_item].sort_values(ascending=<span style="color:#F97316;">False</span>).index.tolist()<br>
+              <span style="color:#FBBF24;">for</span> item <span style="color:#FBBF24;">in</span> sim_list:<br>
+              &nbsp;&nbsp;<span style="color:#FBBF24;">if</span> target_user <span style="color:#FBBF24;">in</span> item_data[item]:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;sim_items.append(item)<br>
+              &nbsp;&nbsp;<span style="color:#FBBF24;">if</span> <span style="color:#F97316;">len</span>(sim_items) == num: <span style="color:#FBBF24;">break</span><br>
+              <span style="color:#64748B;"># 结果: ['item1', 'item4']</span><br><br>
+              <span style="color:#64748B;"># 预测评分</span><br>
+              target_mean = np.<span style="color:#FBBF24;">mean</span>(<span style="color:#F97316;">list</span>(item_data[target_item].values()))<br>
+              weighted_scores = <span style="color:#F97316;">0</span>; corr_sum = <span style="color:#F97316;">0</span><br>
+              <span style="color:#FBBF24;">for</span> item <span style="color:#FBBF24;">in</span> sim_items:<br>
+              &nbsp;&nbsp;corr = similarity_matrix[target_item][item]<br>
+              &nbsp;&nbsp;user_mean = np.<span style="color:#FBBF24;">mean</span>(<span style="color:#F97316;">list</span>(item_data[item].values()))<br>
+              &nbsp;&nbsp;weighted_scores += corr * (item_data[item][target_user] - user_mean)<br>
+              &nbsp;&nbsp;corr_sum += corr<br>
+              pred = target_mean + weighted_scores / corr_sum
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">📊 运行结果</div>
+            <div style="background:linear-gradient(135deg, #0B3D40 0%, #0D7377 100%); color:white; border-radius:12px; padding:18px;">
+              <div style="font-size:14px; color:var(--accent); margin-bottom:10px;">与物品5最相似的2个物品：</div>
+              <div style="font-family:Consolas,monospace; font-size:16px; margin-bottom:14px;">
+                ['item1', 'item4']
+              </div>
+              <div style="font-size:14px; color:var(--accent); margin-bottom:10px;">用户1对物品5的预测评分：</div>
+              <div style="font-size:32px; font-weight:800; color:var(--accent); text-align:center;">
+                4.6 ⭐
+              </div>
+              <div style="font-size:13px; opacity:0.8; text-align:center; margin-top:8px;">
+                与手算结果完全一致 ✓
+              </div>
+            </div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-title">💡 实验评估指标</div>
+            <div class="info-box-text" style="font-size:14px;">
+              在完整数据集上运行 ItemCF，典型指标：<br>
+              Hit Rate@10 ≈ 0.66, Precision@10 ≈ 0.14<br>
+              <span style="font-size:13px; color:var(--text-3);">来源：fun-rec 框架实验结果</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13. UserCF vs ItemCF -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UserCF vs ItemCF 对比</div>
+      <div class="slide-subtitle">Comparison</div>
+    </div>
+    <div class="slide-content">
+      <div class="card">
+        <table class="compare-table">
+          <thead>
+            <tr><th style="width: 22%;">对比维度</th><th style="width: 39%;">👤 UserCF（基于用户）</th><th style="width: 39%;">📦 ItemCF（基于物品）</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>核心假设</strong></td><td>相似用户喜欢相似物品</td><td>相似物品被相似用户喜欢</td></tr>
+            <tr><td><strong>相似度计算对象</strong></td><td>用户 × 用户</td><td>物品 × 物品</td></tr>
+            <tr><td><strong>推荐解释性</strong></td><td>较弱（"和你品味相似的人也喜欢"）</td><td>较强（"因为你喜欢了X，所以推荐Y"）</td></tr>
+            <tr><td><strong>计算量</strong></td><td>用户多时计算量大</td><td>物品少时计算量小</td></tr>
+            <tr><td><strong>实时性</strong></td><td>新用户需要积累行为</td><td>新用户只要有一次行为就能推荐</td></tr>
+            <tr><td><strong>稳定性</strong></td><td>用户兴趣变化快，相似度需频繁更新</td><td>物品相似度相对稳定，可离线计算</td></tr>
+            <tr><td><strong>适用场景</strong></td><td>用户少、物品多、社交化强（如新闻）</td><td>物品少、用户多、电商（如淘宝、亚马逊）</td></tr>
+            <tr><td><strong>代表应用</strong></td><td>豆瓣、微博、新闻推荐</td><td>亚马逊、Netflix、电商推荐</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="info-box" style="margin-top: 20px;">
+        <div class="info-box-title">💡 教学提示</div>
+        <div class="info-box-text">
+          工业界很少单独使用 UserCF 或 ItemCF，通常会<strong>混合使用</strong>，并结合内容推荐、热度推荐等多种策略。
+          矩阵分解（UV Decomposition）是另一种主流方法，接下来我们会学习。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14. UV 分解原理 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UV 矩阵分解</div>
+      <div class="slide-subtitle">Matrix Factorization / Latent Factor Model</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">💡 核心思想</div>
+            <p style="font-size:16px; color:var(--text-2); line-height:1.9;">
+              效用矩阵虽然很稀疏，但背后有<strong style="color:var(--primary)">隐因子</strong>在驱动用户偏好。
+            </p>
+            <p style="font-size:16px; color:var(--text-2); line-height:1.9; margin-top:12px;">
+              把一个大的 m×n 评分矩阵 R，分解成：
+            </p>
+            <ul style="margin:12px 0 0 20px; font-size:16px; color:var(--text-2); line-height:2;">
+              <li><strong>U 矩阵</strong>：m × K，用户的隐因子向量</li>
+              <li><strong>V 矩阵</strong>：K × n，物品的隐因子向量</li>
+            </ul>
+            <p style="margin-top:12px; font-size:16px; color:var(--text-2);">
+              使得 <strong style="color:var(--primary)">R ≈ U × V</strong>
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">🎯 直观理解</div>
+            <p style="font-size:16px; color:var(--text-2); line-height:1.9;">
+              K 个隐因子可以理解为 K 个"口味维度"：
+            </p>
+            <ul style="margin:12px 0 0 20px; font-size:15px; color:var(--text-2); line-height:2;">
+              <li>维度1：喜欢"动作片"的程度</li>
+              <li>维度2：喜欢"爱情片"的程度</li>
+              <li>维度3：喜欢"科幻片"的程度</li>
+              <li>……</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">📐 矩阵分解示意</div>
+            <div class="uv-matrix-wrap" style="color: var(--text-1);">
+              <div class="uv-matrix" style="color: var(--text-1);">
+                <table style="color: var(--text-1);">
+                  <tr><td style="color:var(--primary)">?</td><td style="color:var(--primary)">5</td><td style="color:var(--primary)">?</td></tr>
+                  <tr><td style="color:var(--primary)">4</td><td style="color:var(--primary)">?</td><td style="color:var(--primary)">3</td></tr>
+                  <tr><td style="color:var(--primary)">?</td><td style="color:var(--primary)">2</td><td style="color:var(--primary)">?</td></tr>
+                  <tr><td style="color:var(--primary)">1</td><td style="color:var(--primary)">?</td><td style="color:var(--primary)">5</td></tr>
+                </table>
+                <div class="label" style="color: var(--text-2);">R (m×n)</div>
+              </div>
+              <div style="font-size:28px; color:var(--text-3);">≈</div>
+              <div class="uv-matrix" style="color: var(--text-1);">
+                <table style="color: var(--text-1);">
+                  <tr><td style="color:var(--primary)">0.8</td><td style="color:var(--accent-dark)">0.2</td></tr>
+                  <tr><td style="color:var(--primary)">0.6</td><td style="color:var(--accent-dark)">0.7</td></tr>
+                  <tr><td style="color:var(--primary)">0.3</td><td style="color:var(--accent-dark)">0.9</td></tr>
+                  <tr><td style="color:var(--primary)">0.1</td><td style="color:var(--accent-dark)">0.8</td></tr>
+                </table>
+                <div class="label" style="color: var(--text-2);">U (m×K)</div>
+              </div>
+              <div style="font-size:28px; color:var(--text-3);">×</div>
+              <div class="uv-matrix" style="color: var(--text-1);">
+                <table style="color: var(--text-1);">
+                  <tr><td style="color:var(--primary)">0.9</td><td style="color:var(--primary)">0.5</td><td style="color:var(--primary)">0.2</td></tr>
+                  <tr><td style="color:var(--accent-dark)">0.3</td><td style="color:var(--accent-dark)">0.8</td><td style="color:var(--accent-dark)">0.9</td></tr>
+                </table>
+                <div class="label" style="color: var(--text-2);">V (K×n)</div>
+              </div>
+            </div>
+          </div>
+          <div class="warn-box">
+            <div style="font-weight:700; color:var(--accent-dark); margin-bottom:6px;">⚠️ 注意</div>
+            <div style="font-size:14px; color:var(--text-2); line-height:1.7;">
+              隐因子是"自动发现"的，不一定对应人类能理解的概念。
+              K 是超参数，需要调优。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15. UV 优化目标与 ALS -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">优化目标与 ALS 交替最小二乘</div>
+      <div class="slide-subtitle">Optimization & Alternating Least Squares</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">🎯 优化目标（损失函数）</div>
+            <div style="background:var(--bg-2); border-radius:12px; padding:20px; text-align:center;">
+              <div style="font-size:16px; color:var(--text-2); margin-bottom:10px;">
+                min L =
+              </div>
+              <table class="frac" style="color: var(--primary-dark); font-size: 16px;">
+                <tr><td>1</td></tr>
+                <tr class="bar"><td></td></tr>
+                <tr><td>2</td></tr>
+              </table>
+              <span style="font-size:18px; color:var(--primary-dark); font-weight:700;">
+                 Σ<sub>(u,i)∈R</sub> (r<sub>ui</sub> − U<sub>u</sub>·V<sub>i</sub><sup>T</sup>)²
+              </span>
+              <div style="font-size:16px; color:var(--accent-dark); font-weight:700; margin-top:10px;">
+                + λ (‖U‖² + ‖V‖²)
+              </div>
+              <p style="margin-top:14px; font-size:13px; color:var(--text-3); text-align:left; line-height:1.8;">
+                第一项：<strong>均方误差 (MSE)</strong>，拟合已知评分<br>
+                第二项：<strong>L2 正则化</strong>，防止过拟合<br>
+                λ：正则化系数（超参数）
+              </p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🔄 ALS 交替最小二乘法</div>
+            <ol class="step-list">
+              <li>
+                <strong>固定 V，优化 U</strong><br>
+                每一行 u 独立求解：U<sub>u</sub> = (V<sup>T</sup>V + λI)<sup>−1</sup> V<sup>T</sup> r<sub>u</sub>
+              </li>
+              <li>
+                <strong>固定 U，优化 V</strong><br>
+                每一列 i 独立求解：V<sub>i</sub> = (U<sup>T</sup>U + λI)<sup>−1</sup> U<sup>T</sup> r<sub>i</sub>
+              </li>
+              <li>
+                <strong>交替迭代</strong><br>
+                重复步骤 1 和 2，直到收敛（损失函数变化小于阈值）
+              </li>
+            </ol>
+          </div>
+          <div class="info-box">
+            <div class="info-box-title">💡 为什么用 ALS？</div>
+            <div class="info-box-text">
+              U 和 V 同时优化是非凸问题，但固定一个优化另一个就是<strong>凸的最小二乘问题</strong>，有解析解。交替迭代保证每次损失都不增加，最终收敛到局部最优。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16. UV 交互演示 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">UV 分解交互式演示</div>
+      <div class="slide-subtitle">Interactive Matrix Factorization Demo</div>
+    </div>
+    <div class="slide-content">
+      <div class="interactive-panel">
+        <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 16px;">
+          <div>
+            <div style="font-weight: 700; color: var(--text-1); margin-bottom: 8px;">🎛️ 隐因子数 K</div>
+            <div class="btn-group" id="uvKBtns">
+              <button class="btn active" onclick="setUVK(2)">K = 2</button>
+              <button class="btn" onclick="setUVK(3)">K = 3</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-weight: 700; color: var(--text-1); margin-bottom: 8px;">🔬 正则化 λ</div>
+            <div class="btn-group" id="uvLambdaBtns">
+              <button class="btn active" onclick="setUVLambda(0.1)">λ = 0.1</button>
+              <button class="btn" onclick="setUVLambda(1)">λ = 1</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-weight: 700; color: var(--text-1); margin-bottom: 8px;">⚡ 迭代</div>
+            <div class="btn-group">
+              <button class="btn btn-primary" onclick="uvIterate(1)">迭代 1 次</button>
+              <button class="btn btn-primary" onclick="uvIterate(5)">迭代 5 次</button>
+              <button class="btn btn-accent" onclick="uvReset()">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-area" id="uvResult">
+          <div class="result-title">💡 操作提示</div>
+          <p style="color:var(--text-2); font-size:15px;">点击"迭代"按钮，观察 U 和 V 矩阵如何逐步变化，RMSE 如何下降。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17. 评价指标 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">推荐系统评价指标</div>
+      <div class="slide-subtitle">Evaluation Metrics</div>
+    </div>
+    <div class="slide-content">
+      <div class="three-col">
+        <div class="card">
+          <div class="card-title">📏 RMSE / MAE</div>
+          <div style="background:var(--bg-2); border-radius:10px; padding:16px; text-align:center; margin-bottom:12px;">
+            <div style="font-size:14px; color:var(--text-3); margin-bottom:8px;">均方根误差</div>
+            <table class="frac" style="color: var(--primary); font-size: 14px;">
+              <tr><td>√ Σ(r̂ − r)²</td></tr>
+              <tr class="bar"><td></td></tr>
+              <tr><td>N</td></tr>
+            </table>
+          </div>
+          <p style="font-size:14px; color:var(--text-2); line-height:1.7;">
+            预测评分与真实评分的误差。<br>
+            <strong>越小越好</strong>，用于评分预测任务。
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title">🎯 Precision / Recall</div>
+          <div style="background:var(--bg-2); border-radius:10px; padding:16px; text-align:center; margin-bottom:12px;">
+            <div style="font-size:14px; color:var(--text-3); margin-bottom:6px;">准确率 / 召回率</div>
+            <div style="font-family:Consolas,monospace; font-size:13px; color:var(--primary-dark); font-weight:700; line-height:2;">
+              P = 命中 / 推荐数<br>
+              R = 命中 / 喜欢数
+            </div>
+          </div>
+          <p style="font-size:14px; color:var(--text-2); line-height:1.7;">
+            推荐列表中有多少是用户喜欢的。<br>
+            用于 Top-N 推荐任务。
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title">🌟 覆盖率 / 多样性</div>
+          <div style="background:var(--bg-2); border-radius:10px; padding:16px; text-align:center; margin-bottom:12px;">
+            <div style="font-size:14px; color:var(--text-3); margin-bottom:6px;">Coverage & Diversity</div>
+            <div style="font-size:13px; color:var(--primary-dark); font-weight:700; line-height:1.8;">
+              覆盖率 = 被推荐物品 / 全部物品<br>
+              多样性 = 推荐列表内相似度
+            </div>
+          </div>
+          <p style="font-size:14px; color:var(--text-2); line-height:1.7;">
+            推荐不能只推热门物品，<br>
+            要兼顾长尾和多样性。
+          </p>
+        </div>
+      </div>
+      <div class="warn-box" style="margin-top: 20px;">
+        <div style="font-weight:700; color:var(--accent-dark); margin-bottom:6px;">⚠️ 教学提示</div>
+        <div style="font-size:15px; color:var(--text-2); line-height:1.7;">
+          指标之间往往存在权衡。比如提高 K 值可能提高召回率，但降低准确率。
+          实际应用中需要根据业务目标选择合适的指标和参数。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18. Netflix挑战赛 - 竞赛背景 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">Netflix 挑战赛</div>
+      <div class="slide-subtitle">The Netflix Challenge — 竞赛背景</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">📽️ 竞赛概况</div>
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--primary-dark); margin-bottom:4px;">⏰ 时间</div>
+                <div style="font-size:15px; color:var(--text-2);">2006 年 — 2009 年，历时 3 年</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--primary-dark); margin-bottom:4px;">🏢 主办方</div>
+                <div style="font-size:15px; color:var(--text-2);">Netflix — 美国流媒体巨头</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--accent-dark); margin-bottom:4px;">💰 奖金</div>
+                <div style="font-size:22px; font-weight:800; color:var(--accent);">100 万美元</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🎯 竞赛目标</div>
+            <div style="background: #FFF8E1; border-radius:12px; padding:18px; border-left:5px solid var(--accent); margin-bottom:16px;">
+              <div style="font-size:17px; font-weight:700; color: var(--accent-dark); margin-bottom:8px;">
+                将推荐系统的预测精度提升 10% 以上
+              </div>
+              <div style="font-size:14px; color: var(--text-2); line-height:1.7;">
+                以 RMSE 为评价指标，超越 Netflix 自身的 Cinematch 系统。
+                第一个达到 10% 提升的队伍获得全部奖金。
+              </div>
+            </div>
+            <div style="font-weight:700; color:var(--primary-dark); margin-bottom:10px;">📊 数据集规模</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div style="background:var(--bg-2); border-radius:8px; padding:12px; text-align:center;">
+                <div style="font-size:24px; font-weight:800; color:var(--primary);">1亿+</div>
+                <div style="font-size:13px; color:var(--text-3);">评分记录</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:12px; text-align:center;">
+                <div style="font-size:24px; font-weight:800; color:var(--primary);">48万</div>
+                <div style="font-size:13px; color:var(--text-3);">用户数</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:12px; text-align:center;">
+                <div style="font-size:24px; font-weight:800; color:var(--primary);">17770</div>
+                <div style="font-size:13px; color:var(--text-3);">电影数量</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:12px; text-align:center;">
+                <div style="font-size:24px; font-weight:800; color:var(--accent);">99%</div>
+                <div style="font-size:13px; color:var(--text-3);">矩阵稀疏度</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 19. Netflix挑战赛 - 获胜方案与启示 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">Netflix 挑战赛</div>
+      <div class="slide-subtitle">The Netflix Challenge — 获胜方案与重要启示</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">🏆 冠军方案</div>
+            <div style="background: linear-gradient(135deg, rgba(13,115,119,0.1), rgba(242,163,101,0.1)); border-radius:12px; padding:18px; margin-bottom:16px; border: 1px solid rgba(13,115,119,0.2);">
+              <div style="font-size:20px; font-weight:800; color:var(--primary-dark); margin-bottom:6px;">
+                BellKor's Pragmatic Chaos
+              </div>
+              <div style="font-size:15px; color:var(--text-2); margin-bottom:8px;">
+                三支顶尖队伍合并后的超级团队
+              </div>
+              <div style="display:flex; gap:12px; align-items:center;">
+                <div style="background:var(--primary); color:white; padding:6px 14px; border-radius:20px; font-weight:700; font-size:14px;">
+                  RMSE: 0.8567
+                </div>
+                <div style="color:var(--success); font-weight:700; font-size:14px;">
+                  ↑ 提升 10.06%
+                </div>
+              </div>
+            </div>
+            <div style="font-weight:700; color:var(--primary-dark); margin-bottom:10px;">🔧 核心技术（混合集成）</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="background:var(--bg-2); border-radius:8px; padding:12px 14px; display:flex; align-items:center; gap:12px;">
+                <div style="width:36px; height:36px; border-radius:50%; background:var(--primary); color:white; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px;">SVD</div>
+                <div style="font-size:14px; color:var(--text-2);">矩阵分解 / 隐因子模型</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:12px 14px; display:flex; align-items:center; gap:12px;">
+                <div style="width:36px; height:36px; border-radius:50%; background:var(--accent); color:white; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px;">RBM</div>
+                <div style="font-size:14px; color:var(--text-2);">受限玻尔兹曼机（神经网络）</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:12px 14px; display:flex; align-items:center; gap:12px;">
+                <div style="width:36px; height:36px; border-radius:50%; background:var(--success); color:white; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px;">kNN</div>
+                <div style="font-size:14px; color:var(--text-2);">基于近邻的协同过滤</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">💡 重要启示</div>
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div style="background:#E8F5E9; border-radius:10px; padding:14px 16px; border-left:4px solid var(--success);">
+                <div style="font-weight:700; color:#1B5E20; margin-bottom:4px;">混合方法效果最好</div>
+                <div style="font-size:14px; color:#2E7D32; line-height:1.6;">
+                  单一算法都有局限，将 100+ 种不同模型的预测结果融合，效果远超任何单一算法。
+                </div>
+              </div>
+              <div style="background:#E3F2FD; border-radius:10px; padding:14px 16px; border-left:4px solid #1976D2;">
+                <div style="font-weight:700; color:#0D47A1; margin-bottom:4px;">数据质量至关重要</div>
+                <div style="font-size:14px; color:#1565C0; line-height:1.6;">
+                  特征工程、数据清洗、异常处理对最终结果影响巨大，好的数据胜过好的模型。
+                </div>
+              </div>
+              <div style="background:#F3E5F5; border-radius:10px; padding:14px 16px; border-left:4px solid #7B1FA2;">
+                <div style="font-weight:700; color:#4A148C; margin-bottom:4px;">集成学习的胜利</div>
+                <div style="font-size:14px; color:#6A1B9A; line-height:1.6;">
+                  获胜方案融合了超过 100 种不同模型，Ensemble 是提升效果的终极武器。
+                </div>
+              </div>
+              <div style="background:#FFF3E0; border-radius:10px; padding:14px 16px; border-left:4px solid var(--accent);">
+                <div style="font-weight:700; color:var(--accent-dark); margin-bottom:4px;">工业界的权衡</div>
+                <div style="font-size:14px; color:#E65100; line-height:1.6;">
+                  Netflix 最终并未完全采用冠军方案 —— 精度提升带来的商业价值不足以覆盖工程成本。
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20. 冷启动与挑战 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">冷启动问题与挑战</div>
+      <div class="slide-subtitle">Cold Start & Challenges</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">❄️ 用户冷启动</div>
+            <p style="font-size:16px; color:var(--text-2); line-height:1.8; margin-bottom:12px;">
+              新用户没有行为数据，无法计算相似度。
+            </p>
+            <div style="background:var(--bg-2); border-radius:8px; padding:12px 16px;">
+              <div style="font-weight:700; color:var(--primary-dark); margin-bottom:6px;">解决方案：</div>
+              <ul style="font-size:14px; color:var(--text-2); line-height:2; margin-left:18px;">
+                <li>推荐热门物品</li>
+                <li>引导用户选择兴趣标签</li>
+                <li>利用用户注册信息（年龄、性别）</li>
+                <li>结合内容推荐</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">📦 物品冷启动</div>
+            <p style="font-size:16px; color:var(--text-2); line-height:1.8; margin-bottom:12px;">
+              新物品没有用户行为，无法计算相似度。
+            </p>
+            <div style="background:var(--bg-2); border-radius:8px; padding:12px 16px;">
+              <div style="font-weight:700; color:var(--accent-dark); margin-bottom:6px;">解决方案：</div>
+              <ul style="font-size:14px; color:var(--text-2); line-height:2; margin-left:18px;">
+                <li>利用物品内容属性（分类、标签）</li>
+                <li>随机曝光收集反馈</li>
+                <li>内容相似度 + 行为相似度混合</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">⚠️ 其他挑战</div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--primary-dark); margin-bottom:4px;">数据稀疏性</div>
+                <div style="font-size:14px; color:var(--text-2);">实际矩阵 99% 以上是空的，相似度计算不可靠</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--accent-dark); margin-bottom:4px;">马太效应</div>
+                <div style="font-size:14px; color:var(--text-2);">热门物品越来越热门，长尾物品得不到曝光</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--success); margin-bottom:4px;">可扩展性</div>
+                <div style="font-size:14px; color:var(--text-2);">百万级用户、千万级物品，计算量巨大</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:14px 16px;">
+                <div style="font-weight:700; color:var(--danger); margin-bottom:4px;">刷单 / 攻击</div>
+                <div style="font-size:14px; color:var(--text-2);">恶意刷好评/差评影响推荐结果</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20b. 参考文献 -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">参考文献与拓展阅读</div>
+      <div class="slide-subtitle">References & Further Reading</div>
+    </div>
+    <div class="slide-content">
+      <div class="two-col" style="gap:16px;">
+        <div>
+          <div class="card">
+            <div class="card-title">📚 核心教程</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px; border-left:4px solid var(--primary);">
+                <div style="font-weight:700; color:var(--primary-dark); font-size:14px;">FunRec 推荐系统教程</div>
+                <div style="font-size:13px; color:var(--text-2); margin-top:4px;">Datawhale 推荐系统开源教程</div>
+                <a href="https://datawhalechina.github.io/fun-rec/" target="_blank" style="font-size:13px; color:var(--primary); text-decoration:none;">🔗 datawhalechina.github.io/fun-rec</a>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px; border-left:4px solid var(--accent);">
+                <div style="font-weight:700; color:var(--accent-dark); font-size:14px;">推荐系统是什么？（第一章）</div>
+                <div style="font-size:13px; color:var(--text-2); margin-top:4px;">微观/工业/宏观三层视角</div>
+                <a href="https://datawhalechina.github.io/fun-rec/chapter_0_introduction/index.html" target="_blank" style="font-size:13px; color:var(--accent); text-decoration:none;">🔗 chapter_0_introduction</a>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px; border-left:4px solid var(--success);">
+                <div style="font-weight:700; color:var(--success); font-size:14px;">UserCF 算法详解</div>
+                <div style="font-size:13px; color:var(--text-2); margin-top:4px;">基于用户的协同过滤</div>
+                <a href="https://datawhalechina.github.io/fun-rec/chapter_1_retrieval/1.cf/3.usercf.html" target="_blank" style="font-size:13px; color:var(--success); text-decoration:none;">🔗 chapter_1_retrieval/1.cf/3.usercf</a>
+              </div>
+              <div style="background:var(--bg-2); border-radius:10px; padding:12px 14px; border-left:4px solid #9C27B0;">
+                <div style="font-weight:700; color:#9C27B0; font-size:14px;">ItemCF 算法详解</div>
+                <div style="font-size:13px; color:var(--text-2); margin-top:4px;">基于物品的协同过滤</div>
+                <a href="https://datawhalechina.github.io/fun-rec/chapter_1_retrieval/1.cf/1.itemcf.html" target="_blank" style="font-size:13px; color:#9C27B0; text-decoration:none;">🔗 chapter_1_retrieval/1.cf/1.itemcf</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">📄 经典论文</div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div style="background:var(--bg-2); border-radius:8px; padding:10px 12px;">
+                <div style="font-weight:700; color:var(--text-1); font-size:13px;">[Koren et al., 2009]</div>
+                <div style="font-size:12px; color:var(--text-2);">Matrix factorization techniques for recommender systems. <em>Computer</em>, 42(8), 30–37.</div>
+                <div style="font-size:12px; color:var(--text-3); margin-top:2px;">→ UV 分解与矩阵分解的理论基础</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:10px 12px;">
+                <div style="font-weight:700; color:var(--text-1); font-size:13px;">[Linden et al., 2003]</div>
+                <div style="font-size:12px; color:var(--text-2);">Amazon.com recommendations: item-to-item collaborative filtering. <em>IEEE Internet Computing</em>, 7(1), 76–80.</div>
+                <div style="font-size:12px; color:var(--text-3); margin-top:2px;">→ ItemCF 的工业级开创性应用</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:10px 12px;">
+                <div style="font-weight:700; color:var(--text-1); font-size:13px;">[Funk, 2006]</div>
+                <div style="font-size:12px; color:var(--text-2);">Netflix update: try this at home. <em>Blog</em>.</div>
+                <a href="https://sifter.org/simon/journal/20061211.html" target="_blank" style="font-size:12px; color:var(--primary); text-decoration:none;">🔗 sifter.org/simon/journal/20061211.html</a>
+                <div style="font-size:12px; color:var(--text-3); margin-top:2px;">→ Netflix 挑战赛 SVD 方法</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:10px 12px;">
+                <div style="font-weight:700; color:var(--text-1); font-size:13px;">[Barkan & Koenigstein, 2016]</div>
+                <div style="font-size:12px; color:var(--text-2);">Item2vec: neural item embedding for collaborative filtering. <em>IEEE MLSP</em>.</div>
+                <div style="font-size:12px; color:var(--text-3); margin-top:2px;">→ 协同过滤的深度学习扩展</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:10px 12px;">
+                <div style="font-weight:700; color:var(--text-1); font-size:13px;">[Covington et al., 2016]</div>
+                <div style="font-size:12px; color:var(--text-2);">Deep neural networks for YouTube recommendations. <em>RecSys</em>.</div>
+                <div style="font-size:12px; color:var(--text-3); margin-top:2px;">→ 工业级推荐系统流水线标杆</div>
+              </div>
+              <div style="background:var(--bg-2); border-radius:8px; padding:10px 12px;">
+                <div style="font-weight:700; color:var(--text-1); font-size:13px;">[Marlin et al., 2012]</div>
+                <div style="font-size:12px; color:var(--text-2);">Collaborative filtering and the missing at random assumption.</div>
+                <div style="font-size:12px; color:var(--text-3); margin-top:2px;">→ 效用矩阵缺失值的理论分析</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info-box" style="margin-top:14px;">
+        <div class="info-box-title">💡 拓展学习建议</div>
+        <div class="info-box-text" style="font-size:14px;">
+          ① 精读 Koren (2009) 理解矩阵分解数学原理<br>
+          ② 阅读 Linden (2003) 了解 Amazon 如何将 ItemCF 应用于工业场景<br>
+          ③ 学习 fun-rec 后续章节：召回、排序、重排的完整流水线<br>
+          ④ 关注生成式推荐（OneRec、TIGER）等前沿方向
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 21. 总结 -->
+  <section class="slide dark">
+    <div class="slide-header">
+      <div class="slide-title">课程总结</div>
+      <div class="slide-subtitle">Summary</div>
+    </div>
+    <div class="slide-content">
+      <div class="three-col" style="color: white;">
+        <div style="background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 16px; padding: 28px; border: 1px solid rgba(255,255,255,0.15);">
+          <div style="font-size:36px; margin-bottom:12px;">👤</div>
+          <div style="font-size:22px; font-weight:700; margin-bottom:10px;">UserCF</div>
+          <div style="font-size:15px; opacity:0.85; line-height:1.8;">
+            基于用户的协同过滤<br>
+            找相似品味的人<br>
+            适合社交化场景
+          </div>
+        </div>
+        <div style="background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 16px; padding: 28px; border: 1px solid rgba(255,255,255,0.15);">
+          <div style="font-size:36px; margin-bottom:12px;">📦</div>
+          <div style="font-size:22px; font-weight:700; margin-bottom:10px;">ItemCF</div>
+          <div style="font-size:15px; opacity:0.85; line-height:1.8;">
+            基于物品的协同过滤<br>
+            找相似的物品<br>
+            工业界更常用
+          </div>
+        </div>
+        <div style="background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 16px; padding: 28px; border: 1px solid rgba(255,255,255,0.15);">
+          <div style="font-size:36px; margin-bottom:12px;">🔢</div>
+          <div style="font-size:22px; font-weight:700; margin-bottom:10px;">UV 分解</div>
+          <div style="font-size:15px; opacity:0.85; line-height:1.8;">
+            基于模型的协同过滤<br>
+            隐因子 + ALS迭代<br>
+            效果好但可解释性弱
+          </div>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:40px; padding:24px; background: rgba(242,163,101,0.15); border-radius:16px; border: 1px solid rgba(242,163,101,0.3);">
+        <div style="font-size:24px; font-weight:700; color: var(--accent); margin-bottom:8px;">核心思想</div>
+        <div style="font-size:18px; opacity:0.9;">物以类聚，人以群分 —— 利用群体智慧做推荐</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NAV CONTROLS -->
+  <div class="nav-controls">
+    <button class="nav-btn" onclick="prevSlide()">‹</button>
+    <div class="nav-counter"><span id="curPage">1</span> / <span id="totalPage">32</span></div>
+    <button class="nav-btn" onclick="nextSlide()">›</button>
+    <span class="nav-key">Space</span>
+    <button class="nav-btn" onclick="toggleFullscreen()" title="全屏">⛶</button>
+  </div>
+</div>
+
+<script>
+// ========== DATA ==========
+const users = ['用户A', '用户B', '用户C', '用户D'];
+const items = ['HP1', 'HP2', 'HP3', 'TW', 'SW1', 'SW2', 'SW3'];
+
+// 评分矩阵: 行=用户, 列=物品, null=未评分
+const ratings = [
+  [4, 5, null, null, null, 1, null],  // A
+  [5, 5, null, 4, null, null, null], // B
+  [2, null, null, null, 4, 5, null], // C
+  [null, null, 3, null, null, null, 3]  // D
+];
+
+// ========== SLIDE NAVIGATION ==========
+let cur = 0;
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+document.getElementById('totalPage').textContent = total;
+
+function update() {
+  slides.forEach((s, i) => {
+    s.classList.remove('active', 'prev');
+    if (i === cur) s.classList.add('active');
+    else if (i < cur) s.classList.add('prev');
+  });
+  document.getElementById('curPage').textContent = cur + 1;
+  document.getElementById('progressBar').style.width = ((cur + 1) / total * 100) + '%';
+}
+
+function nextSlide() { if (cur < total - 1) { cur++; update(); } }
+function prevSlide() { if (cur > 0) { cur--; update(); } }
+function goSlide(idx) { cur = idx; update(); }
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+  else if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); }
+  else if (e.key === 'Home') { cur = 0; update(); }
+  else if (e.key === 'End') { cur = total - 1; update(); }
+});
+
+// ========== USERCF INTERACTIVE ==========
+let ucfTarget = 0; // 用户A
+let ucfK = 2;
+let ucfSimMethod = 'cosine';
+
+function initUcfMatrix() {
+  const body = document.getElementById('ucfMatrixBody');
+  if (!body) return;
+  let html = '';
+  for (let u = 0; u < users.length; u++) {
+    html += `<tr><td class="user-label">${users[u]}</td>`;
+    for (let i = 0; i < items.length; i++) {
+      const r = ratings[u][i];
+      const cls = u === ucfTarget ? 'target' : '';
+      html += `<td class="${cls}">${r === null ? '<span class="question">?</span>' : r}</td>`;
+    }
+    html += '<\/tr>';
+  }
+  body.innerHTML = html;
+
+  // 用户按钮
+  const userBtns = document.getElementById('ucfUserBtns');
+  if (userBtns && userBtns.children.length === 0) {
+    users.forEach((u, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (i === ucfTarget ? ' active' : '');
+      btn.textContent = u;
+      btn.onclick = () => setUcfTarget(i);
+      userBtns.appendChild(btn);
+    });
+  }
+}
+
+function setUcfTarget(idx) {
+  ucfTarget = idx;
+  document.querySelectorAll('#ucfUserBtns .btn').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+  });
+  initUcfMatrix();
+  calcUcf();
+}
+
+function setUcfK(k) {
+  ucfK = k;
+  document.querySelectorAll('#ucfKBtns .btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && k === 2) || (i === 1 && k === 3));
+  });
+  calcUcf();
+}
+
+function setUcfSim(method) {
+  ucfSimMethod = method;
+  document.querySelectorAll('#ucfSimBtns .btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && method === 'cosine') || (i === 1 && method === 'pearson'));
+  });
+  calcUcf();
+}
+
+function cosineSim(u, v) {
+  let dot = 0, n1 = 0, n2 = 0;
+  let common = [];
+  for (let i = 0; i < items.length; i++) {
+    if (ratings[u][i] !== null && ratings[v][i] !== null) {
+      dot += ratings[u][i] * ratings[v][i];
+      n1 += ratings[u][i] * ratings[u][i];
+      n2 += ratings[v][i] * ratings[v][i];
+      common.push(i);
+    }
+  }
+  if (common.length === 0) return { sim: 0, common, dot, n1, n2 };
+  const sim = dot / (Math.sqrt(n1) * Math.sqrt(n2));
+  return { sim, common, dot, n1, n2 };
+}
+
+function pearsonSim(u, v) {
+  // 计算均值（只用共同评分的物品）
+  let common = [];
+  for (let i = 0; i < items.length; i++) {
+    if (ratings[u][i] !== null && ratings[v][i] !== null) common.push(i);
+  }
+  if (common.length === 0) return { sim: 0, common, meanU: 0, meanV: 0, num: 0, denU: 0, denV: 0 };
+  let sumU = 0, sumV = 0;
+  common.forEach(i => { sumU += ratings[u][i]; sumV += ratings[v][i]; });
+  const meanU = sumU / common.length;
+  const meanV = sumV / common.length;
+  let num = 0, denU = 0, denV = 0;
+  common.forEach(i => {
+    const du = ratings[u][i] - meanU;
+    const dv = ratings[v][i] - meanV;
+    num += du * dv;
+    denU += du * du;
+    denV += dv * dv;
+  });
+  const den = Math.sqrt(denU) * Math.sqrt(denV);
+  const sim = den === 0 ? 0 : num / den;
+  return { sim, common, meanU, meanV, num, denU, denV };
+}
+
+function calcUcf() {
+  const result = document.getElementById('ucfResult');
+  if (!result) return;
+
+  // 计算所有相似度
+  let sims = [];
+  for (let u = 0; u < users.length; u++) {
+    if (u === ucfTarget) continue;
+    const r = ucfSimMethod === 'cosine' ? cosineSim(ucfTarget, u) : pearsonSim(ucfTarget, u);
+    sims.push({ user: u, ...r });
+  }
+  sims.sort((a, b) => b.sim - a.sim);
+  const topK = sims.slice(0, ucfK);
+
+  // 生成HTML
+  let html = '<div class="result-title">📊 计算过程</div>';
+
+  // Step 1: 相似度
+  html += '<div class="step-line" style="animation-delay:0s;">';
+  html += `<strong>Step 1：</strong>计算目标用户 <strong style="color:var(--primary)">${users[ucfTarget]}</strong> 与其他用户的${ucfSimMethod === 'cosine' ? '余弦' : 'Pearson'}相似度<\/div>`;
+
+  sims.forEach((s, idx) => {
+    html += '<div class="step-line" style="animation-delay:' + (0.2 + idx * 0.15) + 's;">';
+    html += `<strong>sim(${users[ucfTarget]}, ${users[s.user]})</strong> = `;
+    if (s.common.length === 0) {
+      html += '无共同评分，无法计算';
+    } else {
+      if (ucfSimMethod === 'cosine') {
+        let dotStr = s.common.map(i => `${ratings[ucfTarget][i]}×${ratings[s.user][i]}`).join(' + ');
+        let n1Str = s.common.map(i => `${ratings[ucfTarget][i]}²`).join(' + ');
+        let n2Str = s.common.map(i => `${ratings[s.user][i]}²`).join(' + ');
+        html += `<br>&nbsp;&nbsp;共同评分：${s.common.map(i => items[i]).join('、')}`;
+        html += `<br>&nbsp;&nbsp;分子 = ${dotStr} = <strong>${s.dot}</strong>`;
+        html += `<br>&nbsp;&nbsp;‖${users[ucfTarget]}‖ = √(${n1Str}) = √${s.n1} = <strong>${Math.sqrt(s.n1).toFixed(3)}</strong>`;
+        html += `<br>&nbsp;&nbsp;‖${users[s.user]}‖ = √(${n2Str}) = √${s.n2} = <strong>${Math.sqrt(s.n2).toFixed(3)}</strong>`;
+        html += `<br>&nbsp;&nbsp;sim = ${s.dot} / (${Math.sqrt(s.n1).toFixed(3)} × ${Math.sqrt(s.n2).toFixed(3)}) = <strong style="color:var(--primary)">${s.sim.toFixed(4)}</strong>`;
+      } else {
+        html += `<br>&nbsp;&nbsp;共同评分：${s.common.map(i => items[i]).join('、')}`;
+        html += `<br>&nbsp;&nbsp;${users[ucfTarget]}均值 = ${s.meanU.toFixed(2)}, ${users[s.user]}均值 = ${s.meanV.toFixed(2)}`;
+        html += `<br>&nbsp;&nbsp;分子(中心化点积) = <strong>${s.num.toFixed(3)}</strong>`;
+        html += `<br>&nbsp;&nbsp;分母 = √${s.denU.toFixed(3)} × √${s.denV.toFixed(3)} = <strong>${(Math.sqrt(s.denU) * Math.sqrt(s.denV)).toFixed(3)}</strong>`;
+        html += `<br>&nbsp;&nbsp;sim = <strong style="color:var(--accent-dark)">${s.sim.toFixed(4)}</strong>`;
+      }
+    }
+    html += '<\/div>';
+  });
+
+  // Step 2: Top-K
+  html += '<div class="step-line" style="animation-delay:' + (0.2 + sims.length * 0.15) + 's;">';
+  html += `<strong>Step 2：</strong>选择 Top-${ucfK} 近邻：`;
+  html += topK.map(s => `${users[s.user]}(sim=${s.sim.toFixed(3)})`).join('、');
+  html += '<\/div>';
+
+  // Step 3: 推荐得分
+  html += '<div class="step-line" style="animation-delay:' + (0.4 + sims.length * 0.15) + 's;">';
+  html += '<strong>Step 3：</strong>计算候选物品推荐得分<\/div>';
+
+  // 找出目标用户未评分的物品
+  let candidates = [];
+  for (let i = 0; i < items.length; i++) {
+    if (ratings[ucfTarget][i] === null) {
+      let score = 0;
+      let details = [];
+      topK.forEach(s => {
+        if (ratings[s.user][i] !== null) {
+          score += s.sim * ratings[s.user][i];
+          details.push(`sim(${users[ucfTarget]},${users[s.user]})×r(${users[s.user]})=${s.sim.toFixed(3)}×${ratings[s.user][i]}`);
+        }
+      });
+      if (details.length > 0) {
+        candidates.push({ item: i, score, details });
+      }
+    }
+  }
+  candidates.sort((a, b) => b.score - a.score);
+
+  candidates.forEach((c, idx) => {
+    html += '<div class="step-line" style="animation-delay:' + (0.6 + sims.length * 0.15 + idx * 0.15) + 's;">';
+    html += `p(${users[ucfTarget]}, ${items[c.item]}) = ${c.details.join(' + ')} = <strong>${c.score.toFixed(4)}</strong><\/div>`;
+  });
+
+  // 最终结果
+  const medals = ['🥇', '🥈', '🥉'];
+  let recHtml = '<div class="result-final">';
+  recHtml += `🎯 推荐结果（按得分排序）：<br>`;
+  candidates.slice(0, 3).forEach((c, i) => {
+    recHtml += `${medals[i]} <strong style="font-size:18px;">${items[c.item]}</strong>（得分：${c.score.toFixed(3)}）&nbsp;&nbsp;`;
+  });
+  recHtml += '<\/div>';
+
+  result.innerHTML = html + recHtml;
+}
+
+// ========== ITEMCF INTERACTIVE ==========
+let icfItemA = 0; // HP1
+let icfItemB = 1; // HP2
+let icfTargetUser = 0; // 用户A
+
+function initIcfMatrix() {
+  const body = document.getElementById('icfMatrixBody');
+  if (!body) return;
+  let html = '';
+  for (let u = 0; u < users.length; u++) {
+    html += `<tr><td class="user-label">${users[u]}</td>`;
+    for (let i = 0; i < items.length; i++) {
+      const r = ratings[u][i];
+      const hl = (i === icfItemA || i === icfItemB) && r !== null ? 'highlight' : '';
+      html += `<td class="${hl}">${r === null ? '<span class="question">?</span>' : r}</td>`;
+    }
+    html += '<\/tr>';
+  }
+  body.innerHTML = html;
+
+  // 物品按钮
+  const itemBtns = document.getElementById('icfItemBtns');
+  if (itemBtns && itemBtns.children.length === 0) {
+    const pairs = [[0,1],[0,4],[1,4],[3,5]];
+    pairs.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (idx === 0 ? ' active' : '');
+      btn.textContent = `${items[p[0]]} & ${items[p[1]]}`;
+      btn.onclick = () => setIcfItems(p[0], p[1], idx);
+      itemBtns.appendChild(btn);
+    });
+  }
+
+  // 用户按钮
+  const userBtns = document.getElementById('icfUserBtns');
+  if (userBtns && userBtns.children.length === 0) {
+    users.forEach((u, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (i === icfTargetUser ? ' active' : '');
+      btn.textContent = u;
+      btn.onclick = () => setIcfUser(i);
+      userBtns.appendChild(btn);
+    });
+  }
+}
+
+let icfPairIdx = 0;
+function setIcfItems(a, b, idx) {
+  icfItemA = a;
+  icfItemB = b;
+  icfPairIdx = idx;
+  document.querySelectorAll('#icfItemBtns .btn').forEach((b2, i) => {
+    b2.classList.toggle('active', i === idx);
+  });
+  initIcfMatrix();
+  calcIcf();
+}
+
+function setIcfUser(u) {
+  icfTargetUser = u;
+  document.querySelectorAll('#icfUserBtns .btn').forEach((b, i) => {
+    b.classList.toggle('active', i === u);
+  });
+  calcIcf();
+}
+
+function itemSim(i, j) {
+  let common = [];
+  for (let u = 0; u < users.length; u++) {
+    if (ratings[u][i] !== null && ratings[u][j] !== null) common.push(u);
+  }
+  // 计算每个物品的行为用户数
+  let ni = 0, nj = 0;
+  for (let u = 0; u < users.length; u++) {
+    if (ratings[u][i] !== null) ni++;
+    if (ratings[u][j] !== null) nj++;
+  }
+  const sim = common.length / Math.sqrt(ni * nj);
+  return { sim, common, ni, nj };
+}
+
+function calcIcf() {
+  const result = document.getElementById('icfResult');
+  if (!result) return;
+
+  // 计算物品相似度
+  const s = itemSim(icfItemA, icfItemB);
+
+  let html = '<div class="result-title">📐 物品相似度计算</div>';
+
+  html += '<div class="step-line" style="animation-delay:0s;">';
+  html += `① 喜欢物品 <strong>${items[icfItemA]}</strong> 的用户：${s.ni} 人（${s.common.length ? s.common.filter(u => ratings[u][icfItemA] !== null).length : 0}人同时喜欢两者）<\/div>`;
+
+  html += '<div class="step-line" style="animation-delay:0.2s;">';
+  html += `② 喜欢物品 <strong>${items[icfItemB]}</strong> 的用户：${s.nj} 人<\/div>`;
+
+  html += '<div class="step-line" style="animation-delay:0.4s;">';
+  html += `③ 同时喜欢两者的用户：${s.common.length > 0 ? s.common.map(u => users[u]).join('、') : '无'}<\/div>`;
+
+  html += '<div class="step-line" style="animation-delay:0.6s;">';
+  html += `④ sim(${items[icfItemA]}, ${items[icfItemB]}) = ${s.common.length} / √(${s.ni} × ${s.nj})<\/div>`;
+
+  html += '<div class="step-line" style="animation-delay:0.8s;">';
+  html += `⑤ sim = ${s.common.length} / ${Math.sqrt(s.ni * s.nj).toFixed(3)} = <strong style="color:var(--primary); font-size:18px;">${s.sim.toFixed(4)}</strong><\/div>`;
+
+  html += '<div class="result-final">';
+  html += `🎯 ${items[icfItemA]} 与 ${items[icfItemB]} 的相似度 = ${s.sim.toFixed(4)}`;
+  html += s.sim > 0.5 ? '（高度相似）' : s.sim > 0.3 ? '（中等相似）' : '（相似度较低）';
+  html += '<\/div>';
+
+  // 推荐结果
+  html += '<div class="result-title" style="margin-top:20px;">🎯 推荐结果（给' + users[icfTargetUser] + '）</div>';
+
+  // 计算所有物品相似度，找出目标用户喜欢的物品
+  let userItems = [];
+  for (let i = 0; i < items.length; i++) {
+    if (ratings[icfTargetUser][i] !== null) userItems.push(i);
+  }
+
+  // 对所有候选物品计算推荐得分
+  let recScores = [];
+  for (let j = 0; j < items.length; j++) {
+    if (ratings[icfTargetUser][j] !== null) continue; // 跳过已评分的
+    let score = 0;
+    let detail = [];
+    userItems.forEach(i => {
+      const sij = itemSim(i, j).sim;
+      score += sij * ratings[icfTargetUser][i];
+      detail.push(`sim(${items[j]},${items[i]})×r(${items[i]})=${sij.toFixed(3)}×${ratings[icfTargetUser][i]}`);
+    });
+    if (detail.length > 0) {
+      recScores.push({ item: j, score, detail });
+    }
+  }
+  recScores.sort((a, b) => b.score - a.score);
+
+  const medals = ['🥇', '🥈', '🥉'];
+  recScores.forEach((r, idx) => {
+    html += '<div class="step-line" style="animation-delay:' + (1 + idx * 0.15) + 's;">';
+    html += `${medals[idx] || ''} <strong>${items[r.item]}</strong>：p = ${r.detail.join(' + ')} = <strong>${r.score.toFixed(4)}</strong><\/div>`;
+  });
+
+  result.innerHTML = html;
+}
+
+// ========== UV DECOMPOSITION INTERACTIVE ==========
+let uvK = 2;
+let uvLambda = 0.1;
+let U = null;
+let V = null;
+let uvRound = 0;
+
+function uvInit() {
+  // 随机初始化
+  const m = users.length;
+  const n = items.length;
+  U = [];
+  for (let u = 0; u < m; u++) {
+    U.push([]);
+    for (let k = 0; k < uvK; k++) {
+      U[u].push(0.5 + Math.random() * 0.5);
+    }
+  }
+  V = [];
+  for (let k = 0; k < uvK; k++) {
+    V.push([]);
+    for (let i = 0; i < n; i++) {
+      V[k].push(0.5 + Math.random() * 0.5);
+    }
+  }
+  uvRound = 0;
+}
+
+function uvRMSE() {
+  let sum = 0, count = 0;
+  for (let u = 0; u < users.length; u++) {
+    for (let i = 0; i < items.length; i++) {
+      if (ratings[u][i] !== null) {
+        let pred = 0;
+        for (let k = 0; k < uvK; k++) pred += U[u][k] * V[k][i];
+        sum += (pred - ratings[u][i]) ** 2;
+        count++;
+      }
+    }
+  }
+  return Math.sqrt(sum / count);
+}
+
+function alsStep() {
+  const m = users.length;
+  const n = items.length;
+  const K = uvK;
+  const lam = uvLambda;
+
+  // 固定V，更新U
+  for (let u = 0; u < m; u++) {
+    // 找出用户u评分过的物品
+    let rated = [];
+    for (let i = 0; i < n; i++) {
+      if (ratings[u][i] !== null) rated.push(i);
+    }
+    if (rated.length === 0) continue;
+
+    // 构造 V_sub^T * V_sub + lam*I
+    let A = [];
+    for (let k1 = 0; k1 < K; k1++) {
+      A.push([]);
+      for (let k2 = 0; k2 < K; k2++) {
+        let val = k1 === k2 ? lam : 0;
+        rated.forEach(i => { val += V[k1][i] * V[k2][i]; });
+        A[k1].push(val);
+      }
+    }
+    // 构造 V_sub^T * r_u
+    let b = [];
+    for (let k = 0; k < K; k++) {
+      let val = 0;
+      rated.forEach(i => { val += V[k][i] * ratings[u][i]; });
+      b.push(val);
+    }
+    // 解线性方程组 Ax = b
+    let x = solveLinear(A, b);
+    for (let k = 0; k < K; k++) U[u][k] = x[k];
+  }
+
+  // 固定U，更新V
+  for (let i = 0; i < n; i++) {
+    // 找出对物品i评过分的用户
+    let raters = [];
+    for (let u = 0; u < m; u++) {
+      if (ratings[u][i] !== null) raters.push(u);
+    }
+    if (raters.length === 0) continue;
+
+    let A = [];
+    for (let k1 = 0; k1 < K; k1++) {
+      A.push([]);
+      for (let k2 = 0; k2 < K; k2++) {
+        let val = k1 === k2 ? lam : 0;
+        raters.forEach(u => { val += U[u][k1] * U[u][k2]; });
+        A[k1].push(val);
+      }
+    }
+    let b = [];
+    for (let k = 0; k < K; k++) {
+      let val = 0;
+      raters.forEach(u => { val += U[u][k] * ratings[u][i]; });
+      b.push(val);
+    }
+    let x = solveLinear(A, b);
+    for (let k = 0; k < K; k++) V[k][i] = x[k];
+  }
+
+  uvRound++;
+}
+
+// 高斯消元解线性方程组
+function solveLinear(A, b) {
+  const n = A.length;
+  const aug = A.map((row, i) => [...row, b[i]]);
+
+  for (let p = 0; p < n; p++) {
+    // 选主元
+    let maxRow = p;
+    for (let r = p + 1; r < n; r++) {
+      if (Math.abs(aug[r][p]) > Math.abs(aug[maxRow][p])) maxRow = r;
+    }
+    [aug[p], aug[maxRow]] = [aug[maxRow], aug[p]];
+
+    // 消元
+    for (let r = p + 1; r < n; r++) {
+      const factor = aug[r][p] / aug[p][p];
+      for (let c = p; c <= n; c++) {
+        aug[r][c] -= factor * aug[p][c];
+      }
+    }
+  }
+
+  // 回代
+  const x = new Array(n);
+  for (let i = n - 1; i >= 0; i--) {
+    let sum = aug[i][n];
+    for (let j = i + 1; j < n; j++) sum -= aug[i][j] * x[j];
+    x[i] = sum / aug[i][i];
+  }
+  return x;
+}
+
+function setUVK(k) {
+  uvK = k;
+  document.querySelectorAll('#uvKBtns .btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && k === 2) || (i === 1 && k === 3));
+  });
+  uvReset();
+}
+
+function setUVLambda(lam) {
+  uvLambda = lam;
+  document.querySelectorAll('#uvLambdaBtns .btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && lam === 0.1) || (i === 1 && lam === 1));
+  });
+  uvReset();
+}
+
+function uvIterate(n) {
+  if (!U) uvInit();
+  for (let i = 0; i < n; i++) alsStep();
+  renderUV();
+}
+
+function uvReset() {
+  uvInit();
+  renderUV();
+}
+
+function renderUV() {
+  const result = document.getElementById('uvResult');
+  if (!result) return;
+
+  const rmse = uvRMSE();
+
+  let html = '<div class="result-title">📊 UV 分解状态</div>';
+  html += '<div style="display:flex; gap:20px; margin-bottom:16px; flex-wrap:wrap;">';
+  html += `<div style="background:white; padding:10px 16px; border-radius:8px; font-size:15px;">迭代轮次：<strong style="color:var(--accent); font-size:18px;">${uvRound}</strong><\/div>`;
+  html += `<div style="background:white; padding:10px 16px; border-radius:8px; font-size:15px;">K = <strong style="color:var(--primary); font-size:18px;">${uvK}</strong><\/div>`;
+  html += `<div style="background:white; padding:10px 16px; border-radius:8px; font-size:15px;">λ = <strong style="color:var(--primary-dark); font-size:18px;">${uvLambda}</strong><\/div>`;
+  html += `<div style="background:white; padding:10px 16px; border-radius:8px; font-size:15px;">RMSE = <strong style="color:var(--danger); font-size:18px;">${rmse.toFixed(4)}</strong><\/div>`;
+  html += '<\/div>';
+
+  // U矩阵
+  html += '<div style="display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start;">';
+  html += '<div>';
+  html += '<div style="font-weight:700; color:var(--primary-dark); margin-bottom:8px;">U 矩阵（用户 × 隐因子）<\/div>';
+  html += '<table style="border-collapse:collapse; font-family:Consolas,monospace; font-size:13px;">';
+  html += '<tr><th style="background:var(--primary); color:white; padding:6px 10px;">用户<\/th>';
+  for (let k = 0; k < uvK; k++) html += `<th style="background:var(--primary); color:white; padding:6px 10px;">K${k+1}<\/th>`;
+  html += '<\/tr>';
+  for (let u = 0; u < users.length; u++) {
+    html += `<tr><td style="background:var(--bg-2); padding:6px 10px; font-weight:700;">${users[u]}<\/td>`;
+    for (let k = 0; k < uvK; k++) {
+      html += `<td style="padding:6px 10px; border:1px solid var(--bg-2); text-align:center;">${U[u][k].toFixed(3)}<\/td>`;
+    }
+    html += '<\/tr>';
+  }
+  html += '<\/table><\/div>';
+
+  // V矩阵
+  html += '<div>';
+  html += '<div style="font-weight:700; color:var(--accent-dark); margin-bottom:8px;">V 矩阵（隐因子 × 物品）<\/div>';
+  html += '<table style="border-collapse:collapse; font-family:Consolas,monospace; font-size:13px;">';
+  html += '<tr><th style="background:var(--accent); color:white; padding:6px 10px;">因子<\/th>';
+  for (let i = 0; i < items.length; i++) html += `<th style="background:var(--accent); color:white; padding:6px 10px;">${items[i]}<\/th>`;
+  html += '<\/tr>';
+  for (let k = 0; k < uvK; k++) {
+    html += `<tr><td style="background:#FFF3E0; padding:6px 10px; font-weight:700;">K${k+1}<\/td>`;
+    for (let i = 0; i < items.length; i++) {
+      html += `<td style="padding:6px 10px; border:1px solid var(--bg-2); text-align:center;">${V[k][i].toFixed(3)}<\/td>`;
+    }
+    html += '<\/tr>';
+  }
+  html += '<\/table><\/div>';
+  html += '<\/div>';
+
+  // 预测矩阵 vs 真实矩阵
+  html += '<div style="margin-top:20px;">';
+  html += '<div style="font-weight:700; color:var(--text-1); margin-bottom:8px;">📈 预测评分矩阵（U × V）<\/div>';
+  html += '<table style="border-collapse:collapse; font-family:Consolas,monospace; font-size:13px; width:100%;">';
+  html += '<tr><th style="background:var(--primary-dark); color:white; padding:8px 10px;"><\/th>';
+  for (let i = 0; i < items.length; i++) html += `<th style="background:var(--primary-dark); color:white; padding:8px 10px;">${items[i]}<\/th>`;
+  html += '<\/tr>';
+  for (let u = 0; u < users.length; u++) {
+    html += `<tr><td style="background:var(--bg-2); padding:8px 10px; font-weight:700;">${users[u]}<\/td>`;
+    for (let i = 0; i < items.length; i++) {
+      let pred = 0;
+      for (let k = 0; k < uvK; k++) pred += U[u][k] * V[k][i];
+      const real = ratings[u][i];
+      let bg = 'white';
+      let color = 'var(--text-2)';
+      if (real !== null) {
+        bg = '#E8F8F5';
+        color = 'var(--primary-dark)';
+      }
+      html += `<td style="padding:8px 10px; border:1px solid var(--bg-2); text-align:center; background:${bg}; color:${color}; font-weight:${real !== null ? '700' : '400'};">${pred.toFixed(2)}${real !== null ? '<br><span style="font-size:11px; color:var(--text-3);">(真实:' + real + ')</span>' : ''}<\/td>`;
+    }
+    html += '<\/tr>';
+  }
+  html += '<\/table>';
+  html += '<p style="margin-top:8px; font-size:12px; color:var(--text-3);">绿色背景 = 已有真实评分；白色 = 预测的新评分<\/p>';
+  html += '<\/div>';
+
+  result.innerHTML = html;
+}
+
+// ========== INIT ==========
+window.addEventListener('load', () => {
+  update();
+  initUcfMatrix();
+  initIcfMatrix();
+  uvInit();
+  renderUV();
+  calcUcf();
+  calcIcf();
+});
+</script>
+</body>
+</html>

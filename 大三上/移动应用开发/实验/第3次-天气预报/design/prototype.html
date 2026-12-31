@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>晴笺天气 界面原型</title>
+<style>
+:root{
+  --board:#0f131a; --board-ink:#e7ecf3; --board-dim:#9aa6b6;
+  --ink:#fff; --ink-2:rgba(255,255,255,.78); --ink-3:rgba(255,255,255,.6);
+  --glass:rgba(255,255,255,.13); --glass-line:rgba(255,255,255,.24);
+  --font:"HarmonyOS Sans SC","HarmonyOS Sans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--board);color:var(--board-ink);font-family:var(--font);-webkit-font-smoothing:antialiased;min-height:100vh}
+::selection{background:rgba(140,196,245,.45);color:#fff}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid #8cc4f5;outline-offset:2px}
+
+/* ── 展示板顶栏 ── */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding:28px 40px 8px}
+.bar h1{font-size:22px;font-weight:600;letter-spacing:.02em}
+.bar h1 small{font-size:14px;font-weight:400;color:var(--board-dim);margin-left:10px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:#1b212b}
+.seg button{padding:7px 14px;border-radius:9px;font-size:14px;color:var(--board-dim);transition:background .25s,color .25s}
+.seg button[aria-pressed=true]{background:#2c3646;color:#fff}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--board-dim)}
+.toggle input{accent-color:#8cc4f5;width:16px;height:16px}
+
+.stage{display:flex;flex-wrap:wrap;justify-content:center;gap:40px 48px;padding:28px 24px 56px}
+figure{display:flex;flex-direction:column;align-items:center;gap:16px}
+figcaption{max-width:372px;text-align:center}
+figcaption b{display:block;font-size:16px;font-weight:600;margin-bottom:4px}
+figcaption span{font-size:13px;line-height:1.6;color:var(--board-dim)}
+
+/* ── 手机 ── */
+.phone{position:relative;width:372px;height:806px;border-radius:46px;overflow:hidden;
+  box-shadow:0 0 0 10px #1c222c,0 0 0 11px #2a3240,0 30px 60px rgba(0,0,0,.5);isolation:isolate}
+.sky{position:absolute;inset:0;z-index:0;transition:background 1.2s cubic-bezier(.16,1,.3,1)}
+.fx{position:absolute;inset:0;z-index:1;pointer-events:none}
+.dim{position:absolute;inset:0;z-index:1;background:rgba(6,10,18,.42)}
+.status{position:absolute;top:0;left:0;right:0;height:40px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:6px 28px 0;font-size:14px;font-weight:600}
+.status .ic{display:flex;gap:6px;align-items:center}
+.homebar{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);width:128px;height:5px;border-radius:3px;background:rgba(255,255,255,.85);z-index:5}
+.scroll{position:absolute;inset:0;z-index:3;overflow-y:auto;overflow-x:hidden;padding:48px 16px 40px;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(transparent 26px,#000 52px,#000 calc(100% - 30px),transparent calc(100% - 8px));
+  mask-image:linear-gradient(transparent 26px,#000 52px,#000 calc(100% - 30px),transparent calc(100% - 8px))}
+.scroll::-webkit-scrollbar{display:none}
+
+/* 安全区示意 */
+.safe{position:absolute;left:0;right:0;z-index:6;display:none;align-items:center;justify-content:center;font-size:11px;color:#ffe9a8;
+  background:repeating-linear-gradient(135deg,rgba(255,214,92,.28) 0 6px,rgba(255,214,92,.08) 6px 12px);border:1px dashed rgba(255,214,92,.8)}
+.safe.top{top:0;height:40px}.safe.bottom{bottom:0;height:28px}
+.show-safe .safe{display:flex}
+
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:16px;height:16px}
+svg.i.l{width:28px;height:28px}
+
+/* 沉浸光感材质（对应 ArkUI systemMaterial(new uiMaterial.ImmersiveMaterial)） */
+.glass{position:relative;background:var(--glass);border:1px solid var(--glass-line);border-radius:22px;
+  backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+  box-shadow:0 10px 28px rgba(4,10,24,.16)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 80% at 0% 0%,rgba(255,255,255,.18),transparent 55%)}
+.card{padding:14px 16px;margin-top:12px}
+.card h3{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--ink-3);margin-bottom:10px}
+.card h3 svg{width:15px;height:15px}
+
+/* ── 详情页 ── */
+.hero{text-align:center;padding:26px 0 18px;color:var(--ink)}
+.hero .cname{display:flex;align-items:center;justify-content:center;gap:4px;font-size:26px;font-weight:500}
+.hero .dots{display:flex;justify-content:center;gap:6px;margin:8px 0 2px}
+.hero .dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.4)}
+.hero .dots i.on{width:16px;background:#fff}
+.hero .temp{font-size:104px;font-weight:200;letter-spacing:-.04em;line-height:1;margin:6px 0 0 18px;font-variant-numeric:tabular-nums}
+.hero .cond{font-size:20px;font-weight:500;margin-top:2px}
+.hero .hl{font-size:15px;color:var(--ink-2);margin-top:4px}
+.hero .upd{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-3);margin-top:10px}
+.topbtns{display:flex;justify-content:space-between;color:var(--ink)}
+.topbtns button{width:36px;height:36px;border-radius:18px;display:grid;place-items:center}
+
+.summary{font-size:14px;line-height:1.55;color:var(--ink)}
+.precip{display:flex;align-items:flex-end;gap:6px;height:54px;margin-top:12px}
+.precip i{flex:1;border-radius:4px 4px 2px 2px;background:linear-gradient(#bfe0ff,#6fb0f0)}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-top:6px}
+
+.hours{overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.hours::-webkit-scrollbar{display:none}
+.hrow{position:relative;display:flex;width:max-content}
+.h{width:54px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--ink-2)}
+.h .t{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:44px}
+.h .p{font-size:10px;color:#a9d4ff;height:12px}
+.curve{position:absolute;left:0;top:60px;pointer-events:none}
+
+.day{display:grid;grid-template-columns:44px 26px 30px 1fr 30px;align-items:center;gap:8px;padding:9px 0;font-size:15px;color:var(--ink)}
+.day + .day{border-top:1px solid rgba(255,255,255,.12)}
+.day .lo{color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+.day .hi{text-align:right;font-variant-numeric:tabular-nums}
+.day .pp{font-size:10px;color:#a9d4ff;display:block;line-height:1}
+.range{position:relative;height:5px;border-radius:3px;background:rgba(0,0,0,.2)}
+.range b{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#7cc8f0,#f5d36b,#f59a5b)}
+.range em{position:absolute;top:-2px;width:9px;height:9px;border-radius:5px;background:#fff;border:2px solid rgba(0,0,0,.25);transform:translateX(-50%)}
+
+.aqi .v{display:flex;align-items:baseline;gap:8px;color:var(--ink)}
+.aqi .v strong{font-size:30px;font-weight:500}
+.aqi .v span{font-size:16px}
+.aqbar{position:relative;height:6px;border-radius:3px;margin:12px 0 10px;background:linear-gradient(90deg,#5fd38a,#f2d64b,#f59a45,#ec5a5a,#a65ad6,#7a2e3e)}
+.aqbar em{position:absolute;top:-3px;width:12px;height:12px;border-radius:6px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transform:translateX(-50%)}
+.pol{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3)}
+.pol b{display:block;font-size:15px;font-weight:500;color:var(--ink);margin-top:2px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.grid .card{margin:0;min-height:150px;display:flex;flex-direction:column}
+.tile .big{font-size:30px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.tile .big small{font-size:15px;margin-left:2px}
+.tile .note{margin-top:auto;font-size:12px;line-height:1.5;color:var(--ink-2)}
+.uvbar{position:relative;height:5px;border-radius:3px;margin:8px 0;background:linear-gradient(90deg,#5fd38a,#f2d64b,#f59a45,#ec5a5a,#a65ad6)}
+.uvbar em{position:absolute;top:-2px;width:9px;height:9px;border-radius:5px;background:#fff;transform:translateX(-50%)}
+
+.life{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.life::-webkit-scrollbar{display:none}
+.life div{flex:none;width:76px;padding:4px 0;color:var(--ink)}
+.life div + div{padding-left:14px;border-left:1px solid rgba(255,255,255,.14);width:90px}
+.life b{display:block;font-size:14px;font-weight:500;margin:8px 0 2px}
+.life span{font-size:12px;color:var(--ink-2)}
+.src{text-align:center;font-size:11px;color:var(--ink-3);margin:18px 0 4px}
+
+/* ── 总览页 ── */
+.ovhead{display:flex;align-items:center;justify-content:space-between;padding:10px 4px 4px;color:#fff}
+.ovhead h2{font-size:32px;font-weight:600}
+.ovhead .act{display:flex;gap:6px}
+.ovhead .act button{height:36px;min-width:36px;padding:0 10px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;background:rgba(255,255,255,.14)}
+.searchbox{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;margin:12px 0 4px;border-radius:21px;font-size:15px;color:var(--ink-3)}
+.cities{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.slot{position:relative;border-radius:24px}
+.del{position:absolute;right:0;top:0;bottom:0;width:80px;border-radius:24px;background:#e5484d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;color:#fff}
+.city{position:relative;height:112px;border-radius:24px;padding:14px 18px;overflow:hidden;color:#fff;display:grid;grid-template-columns:1fr auto;
+  box-shadow:0 8px 22px rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.18)}
+.city.swiped{transform:translateX(-90px)}
+.city .n{font-size:21px;font-weight:600;display:flex;align-items:center;gap:4px}
+.city .sub{font-size:12px;color:rgba(255,255,255,.75);margin-top:2px}
+.city .c{align-self:end;font-size:14px;display:flex;align-items:center;gap:6px}
+.city .t{font-size:46px;font-weight:300;letter-spacing:-.03em;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.city .r{align-self:end;font-size:13px;color:rgba(255,255,255,.8);text-align:right}
+.city .art{position:absolute;right:-18px;top:-22px;opacity:.16;width:120px;height:120px;stroke-width:1.2}
+.hint{font-size:12px;color:var(--ink-3);text-align:center;margin-top:16px;line-height:1.6}
+
+/* ── 搜索页 ── */
+.shead{display:flex;align-items:center;gap:10px;margin-top:8px}
+.sfield{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:22px;font-size:16px;color:#fff}
+.sfield .caret{width:2px;height:20px;background:#8cc4f5;margin-left:-6px;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.shead .cancel{font-size:16px;color:#fff}
+.locate{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;margin-top:16px;color:#fff;font-size:15px;text-align:left}
+.locate span{margin-left:auto;font-size:13px;color:var(--ink-3)}
+.res{margin-top:12px;padding:4px 0}
+.res .row{display:flex;align-items:center;gap:12px;padding:12px 16px;color:#fff}
+.res .row + .row{border-top:1px solid rgba(255,255,255,.12)}
+.res .row b{font-size:16px;font-weight:500}
+.res .row b mark{background:none;color:#a9d4ff}
+.res .row small{display:block;font-size:12px;color:var(--ink-3);margin-top:2px}
+.res .row .add{margin-left:auto;width:32px;height:32px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.18)}
+.res .row .added{margin-left:auto;font-size:13px;color:var(--ink-3);display:flex;align-items:center;gap:4px}
+.sec{font-size:13px;color:var(--ink-3);margin:22px 4px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{height:34px;padding:0 14px;border-radius:17px;font-size:14px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;gap:4px}
+.chips button.on{background:rgba(255,255,255,.3)}
+
+@media (prefers-reduced-motion:reduce){.sky{transition:none}.sfield .caret{animation:none}}
+@media (max-width:480px){.bar{padding:20px 16px 4px}.stage{padding:20px 16px 40px}.phone{transform:scale(.86);transform-origin:top center;margin-bottom:-110px}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"/></symbol>
+    <symbol id="cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h10a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1.3 3.4 3.4 0 0 0 .4 6.7Z"/></symbol>
+    <symbol id="pcloud" viewBox="0 0 24 24"><path d="M8.5 6.2V4.6M4.2 9.6H2.7M5.2 6.3l-1-1M12.4 6.3l1-1"/><path d="M5.6 11.4a3.6 3.6 0 0 1 6.4-2.6"/><path d="M9 19.5h8.6a3.4 3.4 0 0 0 .3-6.8 4.7 4.7 0 0 0-9.1 1.1A2.9 2.9 0 0 0 9 19.5Z"/></symbol>
+    <symbol id="rain" viewBox="0 0 24 24"><path d="M7.2 14.5h10a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1.3 3.4 3.4 0 0 0 .4 6.7Z"/><path d="M8.5 17.5l-1 2.5M12.5 17.5l-1 2.5M16.5 17.5l-1 2.5"/></symbol>
+    <symbol id="snow" viewBox="0 0 24 24"><path d="M7.2 14.5h10a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1.3 3.4 3.4 0 0 0 .4 6.7Z"/><path d="M8.5 18.5h.01M12 20h.01M15.5 18.5h.01" stroke-width="2.6"/></symbol>
+    <symbol id="storm" viewBox="0 0 24 24"><path d="M7.2 14.5h10a4 4 0 0 0 .4-8 5.6 5.6 0 0 0-10.8 1.3 3.4 3.4 0 0 0 .4 6.7Z"/><path d="M12.8 15.5l-2.3 3.4h3l-2.2 3.3"/></symbol>
+    <symbol id="drop" viewBox="0 0 24 24"><path d="M12 3.2s6 6.4 6 10.6a6 6 0 0 1-12 0C6 9.6 12 3.2 12 3.2Z"/></symbol>
+    <symbol id="thermo" viewBox="0 0 24 24"><path d="M14 14.2V5a2 2 0 0 0-4 0v9.2a4 4 0 1 0 4 0Z"/><path d="M12 9v7"/></symbol>
+    <symbol id="wind" viewBox="0 0 24 24"><path d="M3 9h11.5a2.5 2.5 0 1 0-2.4-3.2M3 15h15.5a2.5 2.5 0 1 1-2.4 3.2M3 12h8"/></symbol>
+    <symbol id="uv" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+    <symbol id="sunrise" viewBox="0 0 24 24"><path d="M5 18a7 7 0 0 1 14 0M2.5 18h19M12 4v4M9.5 6.5 12 4l2.5 2.5"/></symbol>
+    <symbol id="gauge" viewBox="0 0 24 24"><path d="M4.2 17.5a8.5 8.5 0 1 1 15.6 0"/><path d="M12 13.5 15.5 9"/><circle cx="12" cy="13.5" r="1"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19c3-4 6-6.5 9-8"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="umbrella" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 18 0Z"/><path d="M12 12v6.5a2 2 0 0 1-4 0"/></symbol>
+    <symbol id="shirt" viewBox="0 0 24 24"><path d="M8.5 4 4 6.5l1.8 4L8 9.6V20h8V9.6l2.2.9 1.8-4L15.5 4a3.5 3.5 0 0 1-7 0Z"/></symbol>
+    <symbol id="run" viewBox="0 0 24 24"><circle cx="14.5" cy="4.5" r="1.8"/><path d="m8 21 3-6 3 2.5V21M6 11.5l3.5-3.5 3.5 1 2.5 3.5 3 .5M11 15l2-5"/></symbol>
+    <symbol id="car" viewBox="0 0 24 24"><path d="M4 16.5V13l2-5h12l2 5v3.5Z"/><path d="M4 13h16M6.5 16.5V19M17.5 16.5V19"/></symbol>
+    <symbol id="loc" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="nav" viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7Z"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 6.5h12M8 12h12M8 17.5h12M4 6.5h.01M4 12h.01M4 17.5h.01" /></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4"/></symbol>
+    <symbol id="grip" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+  </defs>
+</svg>
+
+<header class="bar">
+  <h1>晴笺天气<small>界面原型 · 切换天气看背景变化</small></h1>
+  <div class="seg" role="group" aria-label="切换当前城市天气">
+    <button data-w="sunny" aria-pressed="true">晴</button>
+    <button data-w="cloudy" aria-pressed="false">多云</button>
+    <button data-w="rain" aria-pressed="false">雨</button>
+    <button data-w="snow" aria-pressed="false">雪</button>
+    <button data-w="storm" aria-pressed="false">雷暴</button>
+    <button data-w="night" aria-pressed="false">夜间</button>
+  </div>
+  <label class="toggle"><input type="checkbox" id="safeT">标出安全区（背景延伸进状态栏和导航条）</label>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- 总览 -->
+  <figure>
+    <div class="phone" data-page="ov">
+      <div class="sky"></div><canvas class="fx"></canvas><div class="dim"></div>
+      <div class="status"><span>16:30</span><span class="ic">5G ▮▮▮ 86%</span></div>
+      <div class="scroll">
+        <div class="ovhead">
+          <h2>城市</h2>
+          <div class="act">
+            <button aria-label="编辑排序"><svg class="i s"><use href="#list"/></svg>编辑</button>
+            <button aria-label="添加城市"><svg class="i"><use href="#plus"/></svg></button>
+          </div>
+        </div>
+        <div class="searchbox glass"><svg class="i s"><use href="#search"/></svg>搜索城市名称或拼音</div>
+        <div class="cities" id="cities"></div>
+        <p class="hint">左滑删除城市 · 长按拖动调整顺序<br>城市和天气缓存在本地数据库，断网也能看</p>
+      </div>
+      <div class="homebar"></div>
+      <div class="safe top">状态栏避让区（背景已延伸）</div><div class="safe bottom">导航条避让区</div>
+    </div>
+    <figcaption><b>城市总览</b><span>同一界面看所有城市；每张卡片用该城市自己的天空色。左滑删除，「编辑」进入 List 编辑模式拖拽排序（enableEditMode，API 26 新增）。</span></figcaption>
+  </figure>
+
+  <!-- 详情 -->
+  <figure>
+    <div class="phone" data-page="dt">
+      <div class="sky"></div><canvas class="fx"></canvas>
+      <div class="status"><span>16:30</span><span class="ic">5G ▮▮▮ 86%</span></div>
+      <div class="scroll" id="detail"></div>
+      <div class="homebar"></div>
+      <div class="safe top">状态栏避让区（背景已延伸）</div><div class="safe bottom">导航条避让区</div>
+    </div>
+    <figcaption><b>城市详情</b><span>全屏天空随天气变化并带粒子动效；左右滑动切换城市，下拉刷新。往下滑依次是：降水预报、24 小时、7 天、空气质量、8 项指标、生活建议。（右侧可滚动）</span></figcaption>
+  </figure>
+
+  <!-- 搜索 -->
+  <figure>
+    <div class="phone" data-page="sr">
+      <div class="sky"></div><canvas class="fx"></canvas><div class="dim"></div>
+      <div class="status"><span>16:30</span><span class="ic">5G ▮▮▮ 86%</span></div>
+      <div class="scroll">
+        <div class="shead">
+          <div class="sfield glass"><svg class="i s"><use href="#search"/></svg>杭<i class="caret"></i></div>
+          <button class="cancel">取消</button>
+        </div>
+        <button class="locate glass"><svg class="i"><use href="#nav"/></svg>定位当前城市<span>武汉 · 已添加</span></button>
+        <div class="res glass">
+          <div class="row"><svg class="i"><use href="#loc"/></svg><div><b><mark>杭</mark>州</b><small>浙江 · 中国</small></div><button class="add" aria-label="添加杭州"><svg class="i s"><use href="#plus"/></svg></button></div>
+          <div class="row"><svg class="i"><use href="#loc"/></svg><div><b><mark>杭</mark>锦旗</b><small>内蒙古 · 鄂尔多斯</small></div><button class="add" aria-label="添加杭锦旗"><svg class="i s"><use href="#plus"/></svg></button></div>
+          <div class="row"><svg class="i"><use href="#loc"/></svg><div><b><mark>杭</mark>锦后旗</b><small>内蒙古 · 巴彦淖尔</small></div><button class="add" aria-label="添加杭锦后旗"><svg class="i s"><use href="#plus"/></svg></button></div>
+        </div>
+        <p class="sec">热门城市</p>
+        <div class="chips">
+          <button class="on"><svg class="i s"><use href="#check"/></svg>北京</button>
+          <button class="on"><svg class="i s"><use href="#check"/></svg>上海</button>
+          <button class="on"><svg class="i s"><use href="#check"/></svg>广州</button>
+          <button>深圳</button><button>成都</button><button>重庆</button><button>西安</button>
+          <button>南京</button><button>厦门</button><button>拉萨</button><button>三亚</button><button>昆明</button>
+        </div>
+      </div>
+      <div class="homebar"></div>
+      <div class="safe top">状态栏避让区（背景已延伸）</div><div class="safe bottom">导航条避让区</div>
+    </div>
+    <figcaption><b>添加城市</b><span>输入中文实时搜索（Open-Meteo 地理编码），一键定位当前城市；已添加的城市打勾。加入后写进数据库并立即拉取天气。</span></figcaption>
+  </figure>
+
+</main>
+
+<script>
+const W = {
+  sunny:{name:'晴',icon:'sun',grad:'linear-gradient(180deg,#1b64c4 0%,#3a86d8 45%,#5f9fdc 100%)',temp:18,hi:20,lo:9,feels:17,hum:42,wind:['东北风',3,12,45],uv:6,aqi:68,vis:24,pres:1021,rainMM:0,
+    sum:'晴朗干燥，午后紫外线较强，出门记得防晒。',prec:null,fx:'sun'},
+  cloudy:{name:'多云',icon:'pcloud',grad:'linear-gradient(180deg,#43597a 0%,#647c9c 50%,#9cadc2 100%)',temp:14,hi:16,lo:9,feels:13,hum:63,wind:['东风',2,8,90],uv:3,aqi:82,vis:15,pres:1016,rainMM:0,
+    sum:'多云为主，傍晚云量增多，未来两小时无降水。',prec:null,fx:'cloud'},
+  rain:{name:'中雨',icon:'rain',grad:'linear-gradient(180deg,#202f43 0%,#384b62 50%,#5d7087 100%)',temp:11,hi:13,lo:8,feels:8,hum:94,wind:['北风',4,22,0],uv:1,aqi:35,vis:6,pres:1009,rainMM:12.4,
+    sum:'雨正在下，预计 18:40 后转小雨，出门带伞。',prec:[.9,1.4,2.2,2.6,2.0,1.5,.8,.4],fx:'rain'},
+  snow:{name:'小雪',icon:'snow',grad:'linear-gradient(180deg,#3a5779 0%,#5a789b 50%,#8ba4c1 100%)',temp:-1,hi:1,lo:-5,feels:-6,hum:88,wind:['西北风',3,14,315],uv:1,aqi:45,vis:4,pres:1026,rainMM:2.1,
+    sum:'小雪持续到夜间，路面湿滑，注意保暖。',prec:[.3,.4,.5,.5,.4,.3,.3,.2],fx:'snow'},
+  storm:{name:'雷阵雨',icon:'storm',grad:'linear-gradient(180deg,#141829 0%,#262b48 50%,#454a69 100%)',temp:22,hi:25,lo:19,feels:24,hum:90,wind:['南风',5,30,180],uv:2,aqi:30,vis:5,pres:1004,rainMM:28.6,
+    sum:'雷阵雨，17:10 前后雨最大，避免在空旷处停留。',prec:[1.2,3.5,5.2,4.4,2.8,1.6,.9,.5],fx:'storm'},
+  night:{name:'晴',icon:'moon',grad:'linear-gradient(180deg,#07112a 0%,#132952 55%,#2a4680 100%)',temp:8,hi:18,lo:6,feels:6,hum:55,wind:['东北风',2,7,45],uv:0,aqi:60,vis:20,pres:1022,rainMM:0,
+    sum:'夜空晴朗，早晚温差 12°，明早出门加件外套。',prec:null,fx:'stars'}
+};
+const CITIES = [
+  {n:'武汉',sub:'我的位置',w:null},
+  {n:'北京',sub:'空气良 · 西北风 3 级',w:'sunny',t:6,hi:9,lo:-2},
+  {n:'上海',sub:'空气良 · 东风 2 级',w:'cloudy',t:13,hi:15,lo:10},
+  {n:'哈尔滨',sub:'空气优 · 西北风 3 级',w:'snow',t:-8,hi:-5,lo:-14},
+  {n:'广州',sub:'空气优 · 南风 4 级',w:'storm',t:24,hi:27,lo:21}
+];
+const DAYS=['今天','周日','周一','周二','周三','周四','周五'];
+let cur='sunny';
+const ic=(id,c='i')=>`<svg class="${c}"><use href="#${id}"/></svg>`;
+const aqiTxt=v=>v<=50?'优':v<=100?'良':v<=150?'轻度污染':'中度污染';
+const uvTxt=v=>v<=2?'弱':v<=4?'中等':v<=6?'强':'很强';
+
+function hourly(w){
+  const out=[];
+  for(let k=0;k<24;k++){
+    const h=(16+k)%24, day=h>=7&&h<18;
+    const s=Math.max(0,Math.sin(Math.PI*(h-6)/14));
+    const t=Math.round(w.lo+(w.hi-w.lo)*(h>=6&&h<=20?s:0));
+    let icon=w.icon;
+    if(!day&&(icon==='sun'||icon==='pcloud'))icon=icon==='sun'?'moon':'cloud';
+    if(w.icon==='moon'&&day)icon='sun';
+    const p=w.prec?Math.max(0,Math.round(90-k*6))+'%':'';
+    out.push({lab:k===0?'现在':h+'时',icon,t:k===0?w.temp:t,p});
+  }
+  return out;
+}
+function weekly(w){
+  const icons=[w.icon==='moon'?'sun':w.icon,'pcloud','cloud','rain','rain','pcloud','sun'];
+  return DAYS.map((d,i)=>{const sh=[0,1,-1,-3,-2,0,2][i];return{d,icon:icons[i],lo:w.lo+sh,hi:w.hi+sh,p:icons[i]==='rain'?'70%':''};});
+}
+function life(w){
+  const cold=w.temp<10, wet=!!w.prec;
+  return [
+    ['shirt','穿衣',w.temp<0?'羽绒服':cold?'大衣、毛衣':w.temp<20?'夹克、卫衣':'短袖'],
+    ['umbrella','带伞',wet?'必须带伞':'无需带伞'],
+    ['uv','防晒',w.uv>=6?'涂 SPF30+':w.uv>=3?'适当防晒':'无需防晒'],
+    ['run','运动',wet||w.temp<0?'宜室内':'适宜户外'],
+    ['car','洗车',wet?'不宜':'适宜']
+  ];
+}
+
+function renderDetail(){
+  const w=W[cur], hs=hourly(w), ws=weekly(w);
+  const gmin=Math.min(...ws.map(x=>x.lo)), gmax=Math.max(...ws.map(x=>x.hi)), span=gmax-gmin||1;
+  const ts=hs.map(x=>x.t), tmin=Math.min(...ts), tmax=Math.max(...ts);
+  const pts=hs.map((x,i)=>[i*54+27, 26-((x.t-tmin)/((tmax-tmin)||1))*22]);
+  const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const sunPos=w.fx==='stars'?1:0.68; // 日出日落弧线上太阳位置
+  const ang=Math.PI*(1-sunPos), sx=60+50*Math.cos(ang), sy=58-50*Math.sin(ang);
+  document.getElementById('detail').innerHTML=`
+  <div class="topbtns"><button aria-label="城市列表">${ic('list')}</button><button aria-label="刷新">${ic('refresh')}</button></div>
+  <section class="hero">
+    <div class="cname">${ic('nav','i s')}武汉</div>
+    <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    <div class="temp">${w.temp}°</div>
+    <div class="cond">${w.name}</div>
+    <div class="hl">最高 ${w.hi}° · 最低 ${w.lo}° · 体感 ${w.feels}°</div>
+    <div class="upd">${ic('refresh','i s')}下拉刷新 · 更新于 16:30</div>
+  </section>
+
+  <div class="card glass">
+    <h3>${ic('drop')}未来两小时降水</h3>
+    <p class="summary">${w.sum}</p>
+    ${w.prec?`<div class="precip">${w.prec.map(v=>`<i style="height:${Math.max(6,v/5.2*100)}%"></i>`).join('')}</div>
+    <div class="axis"><span>现在</span><span>1 小时后</span><span>2 小时后</span></div>`:''}
+  </div>
+
+  <div class="card glass">
+    <h3>${ic('clock')}24 小时预报</h3>
+    <div class="hours"><div class="hrow">
+      <svg class="curve" width="${24*54}" height="34" viewBox="0 0 ${24*54} 34"><path d="${path}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2" stroke-linecap="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#fff"/>`).join('')}</svg>
+      ${hs.map(x=>`<div class="h"><span>${x.lab}</span>${ic(x.icon)}<span class="p">${x.p}</span><span class="t" style="margin-top:22px">${x.t}°</span></div>`).join('')}
+    </div></div>
+  </div>
+
+  <div class="card glass">
+    <h3>${ic('cal')}7 天预报</h3>
+    ${ws.map((x,i)=>`<div class="day"><span>${x.d}</span><span>${ic(x.icon)}<span class="pp">${x.p}</span></span><span class="lo">${x.lo}°</span>
+      <div class="range"><b style="left:${(x.lo-gmin)/span*100}%;right:${(gmax-x.hi)/span*100}%"></b>${i===0?`<em style="left:${(w.temp-gmin)/span*100}%"></em>`:''}</div>
+      <span class="hi">${x.hi}°</span></div>`).join('')}
+  </div>
+
+  <div class="card glass aqi">
+    <h3>${ic('leaf')}空气质量</h3>
+    <div class="v"><strong>${w.aqi}</strong><span>${aqiTxt(w.aqi)}</span></div>
+    <div class="aqbar"><em style="left:${Math.min(w.aqi/300,1)*100}%"></em></div>
+    <div class="pol"><span>PM2.5<b>${Math.round(w.aqi*.6)}</b></span><span>PM10<b>${Math.round(w.aqi*.9)}</b></span><span>O₃<b>${Math.round(w.aqi*.7)}</b></span><span>NO₂<b>${Math.round(w.aqi*.3)}</b></span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card glass tile"><h3>${ic('thermo')}体感温度</h3><div class="big">${w.feels}°</div><p class="note">${w.feels<w.temp-1?'湿冷有风，体感比实际低':w.feels>w.temp?'湿度大，略闷热':'与实际温度接近'}</p></div>
+    <div class="card glass tile"><h3>${ic('drop')}湿度</h3><div class="big">${w.hum}<small>%</small></div><p class="note">露点 ${Math.round(w.temp-(100-w.hum)/5)}°</p></div>
+    <div class="card glass tile"><h3>${ic('wind')}风</h3>
+      <svg viewBox="0 0 80 80" width="74" height="74" style="margin:-4px auto 0;display:block">
+        <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.5" stroke-dasharray="2 4"/>
+        <text x="40" y="8" fill="rgba(255,255,255,.7)" font-size="9" text-anchor="middle">北</text>
+        <g transform="rotate(${w.wind[3]+180} 40 40)"><path d="M40 14 L46 40 L40 66 L34 40Z" fill="rgba(255,255,255,.9)"/><circle cx="40" cy="40" r="3" fill="#3b5a80"/></g>
+      </svg>
+      <p class="note">${w.wind[0]} ${w.wind[1]} 级 · ${w.wind[2]} km/h</p></div>
+    <div class="card glass tile"><h3>${ic('uv')}紫外线</h3><div class="big">${w.uv}</div><div class="uvbar"><em style="left:${w.uv/11*100}%"></em></div><p class="note">${uvTxt(w.uv)}</p></div>
+    <div class="card glass tile"><h3>${ic('sunrise')}日出日落</h3>
+      <svg viewBox="0 0 120 66" width="100%" height="60"><path d="M10 58 A50 50 0 0 1 110 58" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5" stroke-dasharray="3 4"/>
+      <path d="M10 58 A50 50 0 0 1 ${sx.toFixed(1)} ${sy.toFixed(1)}" fill="none" stroke="#ffd45c" stroke-width="2"/>
+      <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5" fill="#ffd45c"/><path d="M2 58h116" stroke="rgba(255,255,255,.35)"/></svg>
+      <p class="note">日出 06:52 · 日落 17:24</p></div>
+    <div class="card glass tile"><h3>${ic('gauge')}气压</h3><div class="big">${w.pres}<small>hPa</small></div><p class="note">${w.pres>1018?'偏高，天气稳定':'偏低，易有降水'}</p></div>
+    <div class="card glass tile"><h3>${ic('eye')}能见度</h3><div class="big">${w.vis}<small>km</small></div><p class="note">${w.vis>=15?'视野清晰':'能见度一般'}</p></div>
+    <div class="card glass tile"><h3>${ic('rain')}降水量</h3><div class="big">${w.rainMM}<small>mm</small></div><p class="note">今日累计 · 明天 ${w.prec?'仍有降水':'无降水'}</p></div>
+  </div>
+
+  <div class="card glass">
+    <h3>${ic('shirt')}生活建议</h3>
+    <div class="life">${life(w).map(x=>`<div>${ic(x[0])}<b>${x[1]}</b><span>${x[2]}</span></div>`).join('')}</div>
+  </div>
+  <p class="src">数据来源 Open-Meteo · 已缓存到本地数据库</p>`;
+}
+
+function renderCities(){
+  const w=W[cur];
+  document.getElementById('cities').innerHTML=CITIES.map((c,i)=>{
+    const ww=c.w?W[c.w]:w, t=c.w?c.t:w.temp, hi=c.w?c.hi:w.hi, lo=c.w?c.lo:w.lo;
+    const card=`<div class="city${i===2?' swiped':''}" style="background:${ww.grad}">
+      <svg class="i art"><use href="#${ww.icon}"/></svg>
+      <div><div class="n">${c.n}${i===0?ic('nav','i s'):''}</div><div class="sub">${c.sub}</div></div>
+      <div class="t">${t}°</div>
+      <div class="c">${ic(ww.icon,'i s')}${ww.name}</div>
+      <div class="r">最高 ${hi}° 最低 ${lo}°</div></div>`;
+    return i===2?`<div class="slot"><button class="del" aria-label="删除上海">${ic('trash')}删除</button>${card}</div>`:card;
+  }).join('');
+}
+
+/* ── 粒子背景（对应 ArkUI Canvas 动画） ── */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phones=[...document.querySelectorAll('.phone')].map(p=>{
+  const cv=p.querySelector('canvas'); const dpr=devicePixelRatio||1;
+  cv.width=372*dpr; cv.height=806*dpr; const g=cv.getContext('2d'); g.scale(dpr,dpr);
+  return {p,g,parts:[],flash:0};
+});
+function seed(ph,type){
+  const r=Math.random, a=[];
+  const n={rain:120,storm:150,snow:80,stars:90,cloud:6,sun:1}[type];
+  for(let i=0;i<n;i++)a.push({x:r()*372,y:r()*806,v:r(),s:r()});
+  ph.parts=a; ph.type=type;
+}
+function draw(ph,t){
+  const g=ph.g, ty=ph.type; g.clearRect(0,0,372,806);
+  if(ty==='sun'){
+    const k=1+Math.sin(t/1800)*.06;
+    const rg=g.createRadialGradient(300,90,0,300,90,260*k);
+    rg.addColorStop(0,'rgba(255,240,190,.75)');rg.addColorStop(.18,'rgba(255,225,150,.32)');rg.addColorStop(1,'rgba(255,220,140,0)');
+    g.fillStyle=rg;g.fillRect(0,0,372,806);
+    g.save();g.translate(300,90);g.rotate(t/40000);
+    for(let i=0;i<12;i++){g.rotate(Math.PI/6);g.fillStyle='rgba(255,255,255,.05)';g.beginPath();g.moveTo(0,0);g.lineTo(520,-18);g.lineTo(520,18);g.fill();}
+    g.restore();
+  }
+  if(ty==='cloud'){
+    ph.parts.forEach((c,i)=>{
+      const x=((c.x+t*(.006+c.v*.008))%560)-100, y=60+i*58+c.s*30, r=110+c.v*70;
+      const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,'rgba(255,255,255,.22)');rg.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle=rg;g.beginPath();g.ellipse(x,y,r*1.4,r*.6,0,0,7);g.fill();
+    });
+  }
+  if(ty==='rain'||ty==='storm'){
+    g.strokeStyle='rgba(200,225,255,.42)';g.lineWidth=1.1;g.beginPath();
+    ph.parts.forEach(d=>{const sp=ty==='storm'?.95:.7;const y=(d.y+t*sp*(.6+d.v*.5))%860-30;const x=(d.x-y*.12+372)%372;g.moveTo(x,y);g.lineTo(x-2.4,y+14+d.v*10);});
+    g.stroke();
+    if(ty==='storm'){
+      if(!reduce&&Math.random()<.004)ph.flash=1;
+      if(ph.flash>0){g.fillStyle=`rgba(220,225,255,${ph.flash*.35})`;g.fillRect(0,0,372,806);ph.flash-=.04;}
+    }
+  }
+  if(ty==='snow'){
+    g.fillStyle='rgba(255,255,255,.85)';
+    ph.parts.forEach(d=>{const y=(d.y+t*(.03+d.v*.04))%830-12;const x=d.x+Math.sin(t/1400+d.s*6)*14;g.beginPath();g.arc(x,y,1.2+d.v*2.4,0,7);g.fill();});
+  }
+  if(ty==='stars'){
+    ph.parts.forEach(d=>{if(d.y>420)return;const a=.35+.6*Math.abs(Math.sin(t/900*(0.4+d.v)+d.s*9));g.fillStyle=`rgba(255,255,255,${a})`;g.beginPath();g.arc(d.x,d.y,.6+d.s*1.2,0,7);g.fill();});
+    const rg=g.createRadialGradient(290,110,0,290,110,120);rg.addColorStop(0,'rgba(220,230,255,.35)');rg.addColorStop(1,'rgba(220,230,255,0)');g.fillStyle=rg;g.fillRect(0,0,372,806);
+    g.fillStyle='rgba(245,246,255,.95)';g.beginPath();g.arc(290,110,18,0,7);g.fill();
+  }
+}
+function loop(t){phones.forEach(ph=>draw(ph,t));if(!reduce)requestAnimationFrame(loop);}
+
+function apply(){
+  const w=W[cur];
+  phones.forEach(ph=>{ph.p.querySelector('.sky').style.background=w.grad;seed(ph,w.fx);});
+  renderDetail();renderCities();
+  if(reduce)loop(4000);
+}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{
+  cur=b.dataset.w;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));apply();
+});
+document.getElementById('safeT').onchange=e=>document.getElementById('stage').classList.toggle('show-safe',e.target.checked);
+const q=new URLSearchParams(location.search);
+if(q.get('w')&&W[q.get('w')]){cur=q.get('w');document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.w===cur));}
+if(q.get('safe')){document.getElementById('safeT').checked=true;document.getElementById('stage').classList.add('show-safe');}
+apply();
+if(!reduce)requestAnimationFrame(loop);
+</script>
+</body>
+</html>

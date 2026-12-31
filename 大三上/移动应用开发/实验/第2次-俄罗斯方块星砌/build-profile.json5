@@ -1,0 +1,56 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\16228\\.ohos\\config\\default_Tetris_F-LjJyhc8CrgV47mpx4l__jKqxuKvmIInQw_BH3-GVA=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B8D77C39AAF41EEDEF247B9359294C8355FC3007FF97BEB403FE942FC0E0E19D2235A55FC851D81",
+          "profile": "C:\\Users\\16228\\.ohos\\config\\default_Tetris_F-LjJyhc8CrgV47mpx4l__jKqxuKvmIInQw_BH3-GVA=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\16228\\.ohos\\config\\default_Tetris_F-LjJyhc8CrgV47mpx4l__jKqxuKvmIInQw_BH3-GVA=.p12",
+          "storePassword": "0000001B3B619382D24C206EB60171412E26545C52E6D98954D6175C7EB88B913979D0A73E7EE03743B410"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "targetSdkVersion": "26.0.0",
+        "compatibleSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug",
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

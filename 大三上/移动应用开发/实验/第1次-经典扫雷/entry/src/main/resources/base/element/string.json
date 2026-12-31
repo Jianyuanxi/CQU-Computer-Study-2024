@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "经典扫雷游戏"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "经典扫雷游戏"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "扫雷"
+    }
+  ]
+}

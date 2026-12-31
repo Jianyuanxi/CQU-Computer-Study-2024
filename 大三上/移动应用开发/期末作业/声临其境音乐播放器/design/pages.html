@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>声临其境 · 界面原型</title>
+<style>
+  :root {
+    --ink: #0b0a0f; --card: rgba(255,255,255,.045); --line: rgba(255,255,255,.07);
+    --accent: #e3a35c; --accent-a: rgba(227,163,92,.3);
+    --text: #f3ece0; --text-2: rgba(243,236,224,.66); --text-3: rgba(243,236,224,.45);
+    --font: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: #050507; color: var(--text); padding: 40px 40px 80px; }
+  header.doc { max-width: 1680px; margin: 0 auto 36px; display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  header.doc h1 { font-size: 26px; font-weight: 700; }
+  header.doc p { color: var(--text-2); font-size: 14px; }
+  header.doc a { color: var(--accent); }
+  .wall { max-width: 1680px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 44px 36px; }
+  figure { width: 390px; }
+  figcaption { margin-top: 16px; font-size: 13px; line-height: 1.7; color: var(--text-2); }
+  figcaption b { display: block; color: var(--text); font-size: 15px; margin-bottom: 2px; }
+  .phone { position: relative; width: 390px; height: 844px; border-radius: 48px; overflow: hidden; background: var(--ink);
+    box-shadow: 0 30px 70px rgba(0,0,0,.55), 0 0 0 10px #1b1a1f, 0 0 0 11px #2c2b31; display: flex; flex-direction: column; }
+  .status { height: 44px; flex: none; padding: 14px 30px 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+  .bat { width: 24px; height: 12px; border: 1.5px solid var(--text-2); border-radius: 3px; padding: 1.5px; display: inline-block; vertical-align: -1px; }
+  .bat i { display: block; height: 100%; width: 80%; background: var(--text); border-radius: 1px; }
+  .home { position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: rgba(243,236,224,.55); z-index: 5; }
+  .scroll { flex: 1; overflow: hidden; position: relative; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .ib { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; background: none; border: 0; color: var(--text); cursor: pointer; }
+  .ib:hover { background: rgba(255,255,255,.07); }
+  button { font-family: var(--font); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* 通用：页头、封面、列表行 */
+  .bar { display: flex; align-items: center; gap: 6px; padding: 4px 14px 0 22px; height: 56px; }
+  .bar h2 { flex: 1; font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+  .bar.sub { padding-left: 10px; } .bar.sub h2 { font-size: 17px; font-weight: 600; text-align: center; }
+  .cover { position: relative; flex: none; border-radius: 10px; overflow: hidden; display: grid; place-items: center; color: rgba(255,255,255,.88); font-weight: 700; }
+  .cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .song { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 12px 0 22px; }
+  .song .t { flex: 1; min-width: 0; }
+  .song .t b { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song .t span { display: block; margin-top: 3px; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song.on b { color: var(--accent); }
+  .tag { display: inline-block; padding: 0 5px; margin-right: 5px; border-radius: 4px; border: 1px solid var(--line); font-size: 10px; line-height: 15px; color: var(--text-3); vertical-align: 1px; }
+  .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; margin-right: 6px; vertical-align: -1px; }
+  .eq i { width: 2.5px; background: var(--accent); border-radius: 1px; animation: eq 1s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: -.4s; } .eq i:nth-child(3) { animation-delay: -.7s; }
+  @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 12px; } }
+  .more { color: var(--text-3); }
+
+  /* 曲库：顶部分段、继续播放卡片 */
+  .search { margin: 4px 22px 0; height: 40px; border-radius: 20px; background: var(--card); display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--text-3); font-size: 14px; }
+  .search svg.i { width: 18px; height: 18px; }
+  .tabs { display: flex; gap: 22px; padding: 18px 22px 6px; }
+  .tabs button { border: 0; background: none; color: var(--text-3); font-size: 16px; font-weight: 600; cursor: pointer; padding-bottom: 6px; position: relative; }
+  .tabs button.on { color: var(--text); }
+  .tabs button.on::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 0; height: 3px; border-radius: 2px; background: var(--accent); }
+  .stats { padding: 0 22px; font-size: 13px; color: var(--text-3); }
+  .tabs.pills { gap: 8px; padding: 14px 22px 8px; }
+  .tabs.pills button { height: 34px; padding: 0 16px; border-radius: 17px; background: var(--card); font-size: 14px; color: var(--text-2); }
+  .tabs.pills button.on { background: var(--text); color: var(--ink); }
+  .tabs.pills button.on::after { display: none; }
+  /* 曲库歌曲列表：可滚动，右侧留出索引条 */
+  .scroll.list { overflow-y: auto; scrollbar-width: none; scroll-behavior: smooth; }
+  .scroll.list::-webkit-scrollbar { display: none; }
+  .list .song { padding-right: 34px; margin: 0 6px; border-radius: 22px; padding-left: 16px; }
+  .list .song.on { background: linear-gradient(90deg, var(--accent-a), transparent 85%); }
+  .list .song.flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { box-shadow: inset 0 0 0 1.5px var(--accent); } 100% { box-shadow: inset 0 0 0 1.5px transparent; } }
+  .sec { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 34px 0 22px; background: rgba(11,10,15,.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  /* 背景律动层：在所有内容后面，播放时点阵随节拍从播放条荡开涟漪、粒子缓缓上浮 */
+  .phone { isolation: isolate; }
+  canvas.amb { position: absolute; left: 0; top: 0; width: 390px; height: 844px; z-index: -1; pointer-events: none; }
+  .sec b { font-size: 14px; color: var(--accent); width: 14px; } .sec i { flex: 1; height: 1px; background: var(--line); }
+  .fp { display: flex; align-items: flex-end; gap: 1.5px; width: 44px; height: 20px; opacity: .55; }
+  .fp i { flex: 1; border-radius: 1px; background: hsl(var(--h), 55%, 68%); }
+  .song.on .fp { opacity: 1; }
+  .list .listhead { padding-right: 38px; }
+  .az { position: absolute; right: 4px; top: 214px; display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 12px; z-index: 4; cursor: pointer; touch-action: none; user-select: none; }
+  .az span { font-size: 11px; line-height: 18px; width: 22px; text-align: center; color: var(--text-2); font-weight: 600; }
+  .az span.off { color: rgba(243,236,224,.2); }
+  .az span.hit { color: var(--ink); background: var(--accent); border-radius: 9px; }
+  .az.drag { background: rgba(255,255,255,.06); }
+  .bubble { position: absolute; right: 52px; width: 58px; height: 58px; border-radius: 29px 29px 6px 29px; background: var(--accent); color: var(--ink); font-size: 28px; font-weight: 700; display: grid; place-items: center; opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s; pointer-events: none; z-index: 4; }
+  .bubble.show { opacity: 1; transform: none; }
+  .locate { position: absolute; right: 16px; bottom: 170px; width: 46px; height: 46px; border-radius: 23px; border: 1px solid var(--line); background: rgba(34,32,40,.86); color: var(--accent); display: grid; place-items: center; cursor: pointer; z-index: 3;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 20px rgba(0,0,0,.4); opacity: 0; transform: translateY(10px) scale(.9); pointer-events: none; transition: opacity .25s, transform .25s; }
+  .locate.show { opacity: 1; transform: none; pointer-events: auto; }
+  .locate svg.i { width: 22px; height: 22px; }
+  .listhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 4px 22px; font-size: 13px; color: var(--text-3); }
+  .listhead .play-all { display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .listhead .play-all i { width: 26px; height: 26px; border-radius: 13px; background: var(--accent); display: grid; place-items: center; color: #111; }
+  .listhead .play-all svg { width: 13px; height: 13px; fill: currentColor; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; padding: 12px 22px; }
+  .grid .cover { width: 100%; aspect-ratio: 1; border-radius: 16px; font-size: 44px; }
+  .grid b { display: block; margin-top: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grid span { font-size: 12px; color: var(--text-3); }
+  .artist { display: flex; align-items: center; gap: 14px; height: 70px; padding: 0 22px; }
+  .artist .cover { width: 52px; height: 52px; border-radius: 26px; font-size: 20px; }
+  .artist .t { flex: 1; } .artist b { display: block; font-size: 15px; font-weight: 500; } .artist span { font-size: 12px; color: var(--text-3); }
+  .folder { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 22px; }
+  .folder .fi { width: 44px; height: 44px; border-radius: 12px; background: var(--card); display: grid; place-items: center; color: var(--accent); }
+  .folder .t { flex: 1; min-width: 0; } .folder b { display: block; font-size: 15px; font-weight: 500; } .folder span { font-size: 12px; color: var(--text-3); }
+
+  /* 底部迷你播放条 + 导航 */
+  .mini { position: absolute; left: 14px; right: 14px; bottom: 92px; height: 64px; border-radius: 32px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 8px;
+    background: rgba(34,32,40,.8); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 12px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); z-index: 3; }
+  .disc { position: relative; width: 50px; height: 50px; border-radius: 25px; display: grid; place-items: center; flex: none;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1%), rgba(255,255,255,.1) 0); }
+  .disc::before { content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: #18171d; }
+  .disc .cover { position: relative; font-size: 15px; animation: spin 9s linear infinite; }
+  .disc .cover::before { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 4px; background: #18171d; z-index: 1; }
+  .mini .t { flex: 1; min-width: 0; } .mini b { display: block; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini span { font-size: 12px; color: var(--text-3); }
+  .mini svg.f { width: 24px; height: 24px; fill: currentColor; }
+  .mini .pp { width: 44px; height: 44px; border-radius: 22px; background: var(--accent); color: var(--ink); }
+  .mini .pp svg.f { width: 20px; height: 20px; }
+  .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 86px; padding: 8px 30px 26px; display: flex; justify-content: space-around; background: linear-gradient(transparent, var(--ink) 30%); z-index: 2; }
+  .nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; color: var(--text-3); font-size: 11px; cursor: pointer; width: 64px; }
+  .nav button.on { color: var(--accent); }
+  .nav svg.i { width: 24px; height: 24px; }
+
+  /* 专辑详情 */
+  .hero { position: relative; padding: 0 22px 18px; text-align: center; }
+  .hero .bg { position: absolute; left: -40px; right: -40px; top: -160px; height: 520px; filter: blur(50px) saturate(1.3); opacity: .5; }
+  .hero > *:not(.bg) { position: relative; }
+  .hero .cover { width: 210px; height: 210px; margin: 6px auto 0; border-radius: 22px; font-size: 80px; box-shadow: 0 24px 50px rgba(0,0,0,.5); }
+  .hero h3 { margin-top: 18px; font-size: 22px; } .hero p { margin-top: 4px; font-size: 13px; color: var(--text-2); }
+  .hero .src { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 3px 10px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: 11.5px; color: var(--text-2); }
+  .hero .acts { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
+  .btn { height: 42px; padding: 0 22px; border-radius: 21px; border: 0; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .btn.pri { background: var(--accent); color: #111; } .btn.sec { background: rgba(255,255,255,.1); color: var(--text); }
+  .btn svg.f { width: 16px; height: 16px; fill: currentColor; } .btn svg.i { width: 18px; height: 18px; }
+  .num { width: 22px; text-align: center; font-size: 14px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  /* 歌单 */
+  .smart { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 22px 6px; }
+  .smart button { position: relative; height: 96px; border-radius: 20px; border: 0; padding: 14px; text-align: left; color: #fff; cursor: pointer; overflow: hidden; }
+  .smart b { display: block; font-size: 16px; } .smart span { font-size: 12px; opacity: .8; }
+  .smart svg.i { position: absolute; right: 12px; bottom: 12px; width: 30px; height: 30px; opacity: .85; }
+  .sec-h { display: flex; justify-content: space-between; align-items: center; padding: 20px 16px 6px 22px; font-size: 17px; font-weight: 600; }
+  .pl { display: flex; align-items: center; gap: 14px; height: 70px; padding: 0 12px 0 22px; }
+  .pl .stack { position: relative; width: 54px; height: 54px; flex: none; }
+  .pl .stack .cover { position: absolute; width: 46px; height: 46px; font-size: 16px; }
+  .pl .stack .cover:first-child { right: 0; top: 0; opacity: .5; } .pl .stack .cover:last-child { left: 0; bottom: 0; }
+  .pl .t { flex: 1; } .pl b { display: block; font-size: 15px; font-weight: 500; } .pl span { font-size: 12px; color: var(--text-3); }
+  .newpl { margin: 6px 22px; height: 56px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,.14); background: none; color: var(--text-2); font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; width: calc(100% - 44px); }
+
+  /* 搜索 */
+  .sbox { display: flex; align-items: center; gap: 10px; padding: 6px 16px 0 22px; }
+  .sbox .in { flex: 1; height: 42px; border-radius: 21px; background: rgba(255,255,255,.08); display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 15px; }
+  .sbox .in svg.i { width: 18px; height: 18px; color: var(--text-3); }
+  .caret { width: 1.5px; height: 18px; background: var(--accent); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .sbox .cancel { border: 0; background: none; color: var(--text-2); font-size: 15px; cursor: pointer; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 22px; }
+  .chips span { height: 30px; padding: 0 12px; border-radius: 15px; background: var(--card); font-size: 13px; color: var(--text-2); display: inline-flex; align-items: center; }
+  .hl { color: var(--accent); }
+  .online { margin: 10px 22px; padding: 14px; border-radius: 16px; background: var(--card); display: flex; gap: 12px; align-items: center; font-size: 13px; color: var(--text-2); line-height: 1.5; }
+  .online svg.i { color: var(--accent); }
+
+  /* 导入 */
+  .drop { margin: 14px 22px 0; padding: 26px 18px 22px; border-radius: 24px; background: var(--card); text-align: center; }
+  .ring { position: relative; width: 132px; height: 132px; margin: 0 auto; }
+  .ring svg { width: 132px; height: 132px; transform: rotate(-90deg); }
+  .ring .v { position: absolute; inset: 0; display: grid; place-content: center; }
+  .ring .v b { font-size: 30px; font-variant-numeric: tabular-nums; } .ring .v span { font-size: 12px; color: var(--text-3); }
+  .drop h3 { margin-top: 14px; font-size: 17px; } .drop p { margin-top: 4px; font-size: 13px; color: var(--text-2); }
+  .steps { margin: 16px 22px 0; border-radius: 18px; background: var(--card); padding: 4px 0; }
+  .step { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 16px; font-size: 14px; }
+  .step .d { width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; flex: none; }
+  .step .d.ok { background: rgba(120,220,160,.16); color: #8fe0ad; } .step .d.go { border: 2px solid var(--accent); border-right-color: transparent; animation: spin .9s linear infinite; }
+  .step .d.wait { border: 1.5px solid rgba(255,255,255,.18); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .step span { flex: 1; } .step em { font-style: normal; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .step svg.i { width: 14px; height: 14px; stroke-width: 2.5; }
+  .fmts { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 22px 0; }
+  .fmts span { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: var(--card); color: var(--text-3); }
+
+  /* 设置 */
+  .me { display: flex; align-items: center; gap: 14px; margin: 8px 22px 6px; padding: 16px; border-radius: 22px; background: var(--card); }
+  .me .stat { flex: 1; text-align: center; } .me .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; } .me .stat span { font-size: 12px; color: var(--text-3); }
+  .group { margin: 12px 22px 0; border-radius: 18px; background: var(--card); overflow: hidden; }
+  .gl { padding: 16px 26px 2px; font-size: 12px; color: var(--text-3); }
+  .opt { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; font-size: 15px; }
+  .opt + .opt { border-top: 1px solid var(--line); }
+  .opt span { flex: 1; } .opt span small { display: block; font-size: 12px; color: var(--text-3); margin-top: 1px; }
+  .opt em { font-style: normal; font-size: 13px; color: var(--text-3); }
+  .opt > svg.i:first-child { width: 20px; height: 20px; color: var(--text-2); }
+  .sw { width: 44px; height: 26px; border-radius: 13px; background: rgba(255,255,255,.16); position: relative; flex: none; border: 0; cursor: pointer; transition: background .2s; }
+  .sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 10px; background: #fff; transition: transform .2s; }
+  .sw.on { background: var(--accent); } .sw.on::after { transform: translateX(18px); }
+
+  /* 鸿蒙特性：桌面、锁屏 */
+  .desk { background: radial-gradient(90% 60% at 20% 10%, #3c5a7a, transparent 60%), radial-gradient(80% 60% at 90% 90%, #6a3d5c, transparent 60%), #141826; }
+  .apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 0; padding: 20px 18px 0; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: rgba(255,255,255,.9); }
+  .app i { width: 58px; height: 58px; border-radius: 17px; background: rgba(255,255,255,.18); }
+  .app i.me-ic { background: radial-gradient(circle at 50% 60%, #f3c58a, #c9733a 60%, #5b2a1f); display: grid; place-items: center; }
+  .w { border-radius: 24px; overflow: hidden; position: relative; color: #fff; }
+  .w .bg { position: absolute; inset: 0; filter: blur(24px) saturate(1.5); transform: scale(1.3); }
+  .w .bg + * { position: relative; }
+  .w22 { grid-column: span 2; height: 158px; margin: 0 9px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; }
+  .w42 { margin: 0 18px; height: 158px; padding: 14px; display: flex; gap: 14px; align-items: center; }
+  .w .shade { position: absolute; inset: 0; background: rgba(0,0,0,.25); }
+  .w .cover { border-radius: 12px; }
+  .w b { font-size: 15px; display: block; } .w span { font-size: 12px; opacity: .8; }
+  .w .ctl { display: flex; align-items: center; justify-content: space-between; }
+  .w .ctl svg.f { width: 22px; height: 22px; fill: #fff; }
+  .w .ctl .pp { width: 38px; height: 38px; border-radius: 19px; background: rgba(255,255,255,.95); display: grid; place-items: center; }
+  .w .ctl .pp svg { fill: #111; width: 18px; height: 18px; }
+  .w .bars { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+  .w .bars i { flex: 1; border-radius: 1px; background: rgba(255,255,255,.75); }
+  .wlab { text-align: center; font-size: 11px; color: rgba(255,255,255,.8); margin-top: 6px; }
+  .lock { background: radial-gradient(100% 70% at 50% 0%, #2a3f63, transparent 70%), linear-gradient(#0d1424, #06070c); }
+  .island { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); height: 34px; border-radius: 17px; background: #000; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 5px; z-index: 6; }
+  .island .cover { width: 24px; height: 24px; border-radius: 12px; font-size: 10px; }
+  .island .eq { margin: 0 2px 0 70px; }
+  .clock { text-align: center; margin-top: 60px; } .clock b { font-size: 76px; font-weight: 300; letter-spacing: -.02em; } .clock span { display: block; font-size: 15px; color: var(--text-2); }
+  .live { margin: 170px 14px 0; border-radius: 26px; padding: 16px; background: rgba(30,32,44,.62); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,.08); }
+  .live .top { display: flex; align-items: center; gap: 12px; }
+  .live .cover { width: 54px; height: 54px; font-size: 20px; border-radius: 12px; }
+  .live .t { flex: 1; min-width: 0; } .live b { display: block; font-size: 16px; } .live span { font-size: 12px; color: var(--text-2); }
+  .live .lrc { margin-top: 12px; font-size: 14px; color: var(--accent); }
+  .live .pr { margin-top: 10px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.14); } .live .pr i { display: block; height: 100%; width: 42%; border-radius: 2px; background: var(--accent); }
+  .live .ctl { display: flex; justify-content: space-around; margin-top: 12px; } .live .ctl svg.f { width: 26px; height: 26px; fill: var(--text); }
+  .live .tm { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .note { font-size: 11px; color: var(--text-3); }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>声临其境 · 界面原型 v1</h1>
+  <p>深色底、主题色跟着当前歌曲封面变；播放页见 <a href="nowplaying.html">nowplaying.html</a>。曲库第一屏的「歌曲 / 歌手 / 专辑 / 文件夹」可以点。</p>
+</header>
+<div class="wall" id="wall"></div>
+
+<script>
+// ---------- 假数据：封面用色块 + 首字代替，正式版读歌曲内嵌封面或联网补全 ----------
+const SONGS = [
+  ['一路向北', '周杰伦', '11月的萧邦', 'FLAC', '4:55', 28], ['沙上回声', '声临其境 示例', '示例专辑', 'MP3', '1:20', 32],
+  ['夜航星', '林间乐队', '远方信号', 'FLAC', '4:12', 205], ['潮汐', '白夜', '潮汐', 'MP3', '3:48', 190],
+  ['橘子汽水', '小满', '夏日限定', 'M4A', '3:21', 18], ['北纬三十度', '林间乐队', '远方信号', 'FLAC', '5:02', 230],
+  ['雨停之前', '苏予', '雨停之前', 'OGG', '4:30', 260], ['霓虹慢车', '白夜', '城市夜行', 'MP3', '3:57', 300],
+  ['山海', '鹿野', '山海', 'WAV', '4:41', 150], ['你听见了吗', '苏予', '雨停之前', 'MP3', '3:33', 330],
+];
+// 封面圆角按边长 30% 取，和屏幕圆角的观感一致（最大不超过屏幕的 48px）
+const cv = (hue, size, ch, r) => `<div class="cover" style="${size ? `width:${size}px;height:${size}px;font-size:${size * .4}px;` : ''}border-radius:${r || (size ? Math.min(48, Math.round(size * .3)) : 40)}px;background:linear-gradient(145deg,hsl(${hue},65%,58%),hsl(${(hue + 40) % 360},60%,30%) 60%,hsl(${(hue + 80) % 360},55%,14%))">${ch}</div>`;
+const grad = h => `linear-gradient(145deg,hsl(${h},65%,58%),hsl(${(h + 40) % 360},60%,30%) 60%,hsl(${(h + 80) % 360},55%,14%))`;
+const I = {
+  search: '<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/>', more: '<circle cx="12" cy="5.5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="12" cy="18.5" r="1.1"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', sort: '<path d="M4 7h11M4 12h8M4 17h5M18 6v12l3-3"/>', import: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/>',
+  lib: '<path d="M4 5v14M8.5 5v14M13 5.5l5 13.5"/>', list: '<path d="M4 6.5h13M4 12h13M4 17.5h8"/><circle cx="18.5" cy="17.5" r="2"/><path d="M20.5 17.5V10"/>', me: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.5 3 2.5 3-1-3 0-6 0-8z"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+  folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/>',
+  wifi: '<path d="M4 10a12 12 0 0 1 16 0M7 13.5a7.5 7.5 0 0 1 10 0M10 17a3 3 0 0 1 4 0"/>', text: '<path d="M5 6h14M12 6v13M8.5 19h7"/>', eye: '<path d="M3 17l4-3 3 2 4-6 3 3 4-3M3 21h18"/>', wave: '<path d="M3 12h3l3-7 4 14 3-7h5"/>',
+  db: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>', info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>', target: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', game: '<rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 10.5v3M6.5 12h3M15.5 11h.01M17.5 13h.01"/>',
+};
+const ic = (k, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${I[k]}</svg>`;
+const PLAY = '<svg class="f" viewBox="0 0 24 24"><path d="M8 6.1v11.8a1.1 1.1 0 0 0 1.68.93l9.3-5.9a1.1 1.1 0 0 0 0-1.86l-9.3-5.9A1.1 1.1 0 0 0 8 6.1z"/></svg>';
+const PAUSE = '<svg class="f" viewBox="0 0 24 24"><rect x="6.6" y="5.2" width="3.8" height="13.6" rx="1.3"/><rect x="13.6" y="5.2" width="3.8" height="13.6" rx="1.3"/></svg>';
+const NEXT = '<svg class="f" viewBox="0 0 24 24"><rect x="17" y="6" width="2.4" height="12" rx="1.2"/><path d="M4.6 7.1v9.8a1 1 0 0 0 1.56.83l7.3-4.9a1 1 0 0 0 0-1.66l-7.3-4.9a1 1 0 0 0-1.56.83z"/></svg>';
+const PREV = '<svg class="f" viewBox="0 0 24 24"><rect x="4.6" y="6" width="2.4" height="12" rx="1.2"/><path d="M19.4 7.1v9.8a1 1 0 0 1-1.56.83l-7.3-4.9a1 1 0 0 1 0-1.66l7.3-4.9a1 1 0 0 1 1.56.83z"/></svg>';
+const STATUS = '<div class="status"><span>20:16</span><span><span class="bat"><i></i></span></span></div>';
+const songRow = (s, i, on) => `<div class="song${on ? ' on' : ''}">${cv(s[5], 44, s[0][0])}<div class="t"><b>${on ? '<span class="eq"><i></i><i></i><i></i></span>' : ''}${s[0]}</b><span><em class="tag">${s[3]}</em>${s[1]} · ${s[2]}</span></div><button class="ib more">${ic('more')}</button></div>`;
+// 迷你播放条：一颗胶囊，封面是转动的小唱片，外圈一道进度环；播放键用主题色
+const mini = (s, pg = 38) => `<div class="mini"><div class="disc" style="--p:${pg}">${cv(s[5], 40, s[0][0], 20)}</div><div class="t"><b>${s[0]}</b><span>${s[1]}</span></div><button class="ib pp">${PAUSE}</button><button class="ib">${NEXT}</button></div>`;
+const nav = on => `<div class="nav">${[['lib', '曲库'], ['list', '歌单'], ['me', '我的']].map(([k, n], i) => `<button class="${i === on ? 'on' : ''}">${ic(k)}${n}</button>`).join('')}</div>`;
+const phone = (cls, inner, cap, title) => `<figure><div class="phone ${cls}">${inner}<div class="home"></div></div><figcaption><b>${title}</b>${cap}</figcaption></figure>`;
+const setAccent = h => `--accent:hsl(${h},62%,66%);--accent-a:hsla(${h},62%,60%,.28)`;
+
+// ---------- ① 曲库首页 ----------
+// 曲库歌曲按拼音首字母分组（正式版用 pinyin 转换，这里直接写好首字母）
+const LIB = `A 爱在西元前/周杰伦 A 安静/周杰伦 A 暗号/周杰伦 B 半岛铁盒/周杰伦 B 北纬三十度/林间乐队 B 白色风车/周杰伦 B 不能说的秘密/周杰伦
+C 潮汐/白夜 C 彩虹/周杰伦 C 城里的月光/许美静 D 稻香/周杰伦 D 东风破/周杰伦 D 倒带/蔡依林 F 浮夸/陈奕迅 F 枫/周杰伦
+G 告白气球/周杰伦 G 孤勇者/陈奕迅 G 搁浅/周杰伦 H 红尘客栈/周杰伦 H 后来/刘若英 H 海阔天空/Beyond J 菊花台/周杰伦 J 江南/林俊杰
+J 简单爱/周杰伦 J 橘子汽水/小满 K 可爱女人/周杰伦 K 开不了口/周杰伦 L 龙卷风/周杰伦 L 兰亭序/周杰伦 L 理想三旬/陈鸿宇 M 明明就/周杰伦
+N 霓虹慢车/白夜 N 你听见了吗/苏予 P 平凡之路/朴树 P 蒲公英的约定/周杰伦 Q 晴天/周杰伦 Q 七里香/周杰伦 Q 青花瓷/周杰伦 Q 起风了/买辣椒也用券
+S 十年/陈奕迅 S 山海/鹿野 S 说好的幸福呢/周杰伦 S 双截棍/周杰伦 T 听妈妈的话/周杰伦 X 小幸运/田馥甄 X 星晴/周杰伦 X 夏天的风/温岚
+Y 一路向北/周杰伦 Y 夜曲/周杰伦 Y 夜航星/林间乐队 Y 雨停之前/苏予 Y 烟花易冷/周杰伦 Y 园游会/周杰伦`.split(/\s+/).reduce((a, x, i, arr) => (i % 2 ? a.push([arr[i - 1], ...x.split('/')]) : 0, a), []);
+const NOW = '一路向北';
+const hashH = s => [...s].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
+// 律动指纹：每首歌导入时分析出的能量曲线压成 14 根小柱，一眼看出这首歌是安静还是炸
+const finger = s => { let h = hashH(s) + 1; return Array.from({ length: 14 }, (_, i) => { h = (h * 9301 + 49297) % 233280; return 18 + (h / 233280) * 62 + Math.sin(i * .9 + hashH(s)) * 20; }); };
+const libSongs = () => {
+  let html = `<div class="listhead"><button class="play-all"><i>${PLAY}</i>播放全部</button><span>${LIB.length} 首 · 按名称 ${ic('sort')}</span></div>`, cur = '';
+  for (const [k, t, a] of LIB) {
+    if (k !== cur) { cur = k; html += `<div class="sec" data-k="${k}"><b>${k}</b><i></i></div>`; }
+    const on = t === NOW, h = hashH(t + a);
+    html += `<div class="song${on ? ' on' : ''}"${on ? ' data-now' : ''}>${cv(h, 46, t[0])}<div class="t"><b>${on ? '<span class="eq"><i></i><i></i><i></i></span>' : ''}${t}</b><span>${a}</span></div>
+      <div class="fp" style="--h:${h}">${finger(t).map(v => `<i style="height:${Math.max(12, Math.min(100, v))}%"></i>`).join('')}</div></div>`;
+  }
+  return html + '<div style="height:190px"></div>';
+};
+const libTabs = {
+  歌曲: libSongs,
+  歌手: () => [['林间乐队', 205, 14], ['苏予', 260, 9], ['白夜', 190, 11], ['周杰伦', 28, 23], ['小满', 18, 6], ['鹿野', 150, 4], ['声临其境 示例', 32, 1]].map(([n, h, c]) => `<div class="artist">${cv(h, 52, n[0])}<div class="t"><b>${n}</b><span>${c} 首</span></div>${ic('chev')}</div>`).join(''),
+  专辑: () => `<div class="grid">${[['远方信号', '林间乐队', 205], ['雨停之前', '苏予', 260], ['11月的萧邦', '周杰伦', 28], ['城市夜行', '白夜', 300]].map(([a, n, h]) => `<div>${cv(h, 0, a[0])}<b>${a}</b><span>${n}</span></div>`).join('')}</div>`,
+  文件夹: () => [['Music', '/storage/Music', 86], ['Download', '/storage/Download', 23], ['录音', '/storage/Recordings', 12], ['网易云音乐', '/storage/netease/cloudmusic', 7]].map(([n, p, c]) => `<div class="folder"><div class="fi">${ic('folder')}</div><div class="t"><b>${n}</b><span>${p} · ${c} 首</span></div>${ic('chev')}</div>`).join(''),
+};
+function libPage(tab = '歌曲') {
+  const keys = [...new Set(LIB.map(x => x[0]))];
+  return `${STATUS}<div class="bar"><h2>曲库</h2><button class="ib" title="搜索">${ic('search')}</button><button class="ib" title="导入">${ic('import')}</button></div>
+  <div class="stats">${LIB.length} 首 · 31 位歌手 · 本周听了 6.2 小时</div>
+  <div class="tabs pills" data-tabs>${Object.keys(libTabs).map(k => `<button class="${k === tab ? 'on' : ''}">${k}</button>`).join('')}</div>
+  <div class="scroll list" data-body>${libTabs[tab]()}</div>
+  <div class="az" data-az>${'ABCDEFGHJKLMNPQSTWXYZ'.split('').map(k => `<span class="${keys.includes(k) ? '' : 'off'}">${k}</span>`).join('')}</div>
+  <div class="bubble" data-bubble>A</div>
+  <button class="locate" data-locate title="定位到正在播放">${ic('target')}</button>
+  ${mini(['一路向北', '周杰伦', '', '', '', hashH('一路向北周杰伦')])}${nav(0)}`;
+}
+
+// ---------- ② 专辑详情 ----------
+const albumPage = () => `${STATUS}<div class="scroll"><div class="bar sub"><button class="ib">${ic('back')}</button><h2></h2><button class="ib">${ic('more')}</button></div>
+  <div class="hero"><div class="bg" style="background:${grad(205)}"></div>${cv(205, 210, '远', 22)}<h3>远方信号</h3><p>林间乐队 · 2024 · 独立流行 · 8 首</p>
+  <span class="src">${ic('globe')}封面与信息已联网补全</span>
+  <div class="acts"><button class="btn pri">${PLAY}播放全部</button><button class="btn sec">${ic('heart')}收藏</button></div></div>
+  ${[['夜航星', '4:12'], ['北纬三十度', '5:02'], ['信号塔', '3:40'], ['候鸟', '4:05'], ['旷野来信', '3:58']].map(([n, d], i) => `<div class="song${i === 1 ? ' on' : ''}"><span class="num">${i === 1 ? '<span class="eq"><i></i><i></i><i></i></span>' : i + 1}</span><div class="t"><b>${n}</b><span><em class="tag">FLAC</em>林间乐队 · ${d}</span></div><button class="ib more">${ic('more')}</button></div>`).join('')}
+  </div>${mini(SONGS[5], 64)}`;
+
+// ---------- ③ 歌单 ----------
+const plPage = () => `${STATUS}<div class="bar"><h2>歌单</h2><button class="ib">${ic('plus')}</button></div>
+  <div class="smart">
+    <button style="background:linear-gradient(135deg,#e2566f,#8a2c52)"><b>我喜欢</b><span>36 首</span>${ic('heart')}</button>
+    <button style="background:linear-gradient(135deg,#4f7de0,#2b3f8a)"><b>最近播放</b><span>近 7 天 52 首</span>${ic('clock')}</button>
+    <button style="background:linear-gradient(135deg,#e39a3c,#9a4b1f)"><b>最常播放</b><span>本月榜首：一路向北</span>${ic('fire')}</button>
+    <button style="background:linear-gradient(135deg,#3fb39a,#1d5f60)"><b>律动最强</b><span>按节拍密度自动选</span>${ic('wave')}</button>
+  </div>
+  <div class="sec-h">我建的歌单<span class="note">3 个</span></div>
+  ${[['跑步 170 BPM', 24, [190, 300]], ['深夜开车', 17, [205, 28]], ['写作业不分心', 31, [150, 260]]].map(([n, c, h]) => `<div class="pl"><div class="stack">${cv(h[0], 46, '')}${cv(h[1], 46, n[0])}</div><div class="t"><b>${n}</b><span>${c} 首</span></div><button class="ib more">${ic('more')}</button></div>`).join('')}
+  <button class="newpl">${ic('plus')}新建歌单</button>
+  ${mini(SONGS[0])}${nav(1)}`;
+
+// ---------- ④ 搜索 ----------
+const searchPage = () => `${STATUS}<div class="sbox"><div class="in">${ic('search')}林间<i class="caret"></i></div><button class="cancel">取消</button></div>
+  <div class="gl" style="padding-top:18px">最近搜索</div><div class="chips"><span>雨停之前</span><span>周杰伦</span><span>170 BPM</span><span>FLAC</span></div>
+  <div class="sec-h" style="font-size:15px">歌手</div>
+  <div class="artist">${cv(205, 52, '林')}<div class="t"><b><span class="hl">林间</span>乐队</b><span>14 首 · 2 张专辑</span></div>${ic('chev')}</div>
+  <div class="sec-h" style="font-size:15px">歌曲</div>
+  ${[SONGS[2], SONGS[5]].map(s => songRow(s).replace('林间', '<span class="hl">林间</span>')).join('')}
+  <div class="song">${cv(260, 44, '雨')}<div class="t"><b>雨停之前</b><span>歌词：「穿过<span class="hl">林间</span>的风…」</span></div><button class="ib more">${ic('more')}</button></div>
+  <div class="online">${ic('globe')}<div>本地只有这些。打开「自动联网补全」后，缺封面、缺歌词的歌会在导入时自动补上。</div></div>`;
+
+// ---------- ⑤ 导入 ----------
+const C = 2 * Math.PI * 56;
+const importPage = () => `${STATUS}<div class="bar sub"><button class="ib">${ic('back')}</button><h2>导入本地音乐</h2><span style="width:40px"></span></div>
+  <div class="drop"><div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8"/><circle cx="66" cy="66" r="56" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - .62)}"/></svg>
+  <div class="v"><b>79</b><span>/ 128 首</span></div></div>
+  <h3>正在分析节拍和频谱</h3><p>每首歌只分析一次，结果缓存下来，播放时直接用</p></div>
+  <div class="steps">
+    <div class="step"><i class="d ok">${ic('check')}</i><span>扫描 /storage/Music</span><em>128 首</em></div>
+    <div class="step"><i class="d ok">${ic('check')}</i><span>读取标签、内嵌封面、同名 .lrc</span><em>128 / 128</em></div>
+    <div class="step"><i class="d go"></i><span>分析节拍、频谱</span><em>79 / 128</em></div>
+    <div class="step"><i class="d go"></i><span>后台联网补全（只查缺的）</span><em>34 / 52</em></div>
+  </div>
+  <p class="note" style="padding:10px 26px 0;line-height:1.6">读完标签就能播放，不用等。联网部分在后台排队，正在播放的歌插到最前面；同一张专辑的封面只查一次，查到的结果都缓存，下次不再查。</p>
+  <div class="song" style="margin-top:8px">${cv(150, 44, '山')}<div class="t"><b>山海</b><span>鹿野 · 约 96 BPM · 用时 0.4 秒</span></div></div>
+  <div class="fmts"><span>MP3</span><span>FLAC</span><span>M4A/AAC</span><span>OGG</span><span>OPUS</span><span>WAV</span><span>WMA</span><span>AMR</span></div>
+  <div style="padding:18px 22px"><button class="btn sec" style="width:100%;justify-content:center">${ic('folder')}再添加一个文件夹</button></div>`;
+
+// ---------- ⑥ 我的 / 设置 ----------
+const sw = on => `<button class="sw${on ? ' on' : ''}" onclick="this.classList.toggle('on')" aria-label="开关"></button>`;
+const mePage = () => `${STATUS}<div class="bar"><h2>我的</h2></div><div class="scroll">
+  <div class="me"><div class="stat"><b>128</b><span>首歌</span></div><div class="stat"><b>31</b><span>位歌手</span></div><div class="stat"><b>46.2</b><span>本周小时</span></div></div>
+  <div class="gl">曲库</div><div class="group">
+    <div class="opt">${ic('folder')}<span>音乐文件夹<small>Music、Download 等 4 个</small></span>${ic('chev')}</div>
+    <div class="opt">${ic('globe')}<span>自动联网补全<small>缺封面、缺歌词时自动查</small></span>${sw(true)}</div>
+    <div class="opt">${ic('wifi')}<span>仅在 Wi-Fi 下联网</span>${sw(true)}</div>
+    <div class="opt">${ic('text')}<span>歌词繁体转简体</span>${sw(true)}</div></div>
+  <div class="gl">播放与律动</div><div class="group">
+    <div class="opt">${ic('eye')}<span>默认视觉效果</span><em>音域回响</em>${ic('chev')}</div>
+    <div class="opt">${ic('wave')}<span>律动强度</span><em>中</em>${ic('chev')}</div>
+    <div class="opt">${ic('spark')}<span>主题色跟随封面</span>${sw(true)}</div></div>
+  <div class="gl">其他</div><div class="group">
+    <div class="opt">${ic('db')}<span>分析缓存</span><em>18.4 MB</em>${ic('chev')}</div>
+    <div class="opt">${ic('info')}<span>关于声临其境</span><em>v1.0</em>${ic('chev')}</div></div>
+  <div style="height:170px"></div></div>${mini(SONGS[0])}${nav(2)}`;
+
+// ---------- ⑦ 桌面卡片 ----------
+const bars = n => Array.from({ length: n }, (_, i) => `<i style="height:${20 + Math.abs(Math.sin(i * 1.7) * 70) + (i % 5 === 0 ? 10 : 0)}%"></i>`).join('');
+const deskPage = () => `${STATUS}<div class="apps">
+  <div class="w w22"><div class="bg" style="background:${grad(28)}"></div><i class="shade"></i><div style="position:relative;display:flex;gap:10px;align-items:center">${cv(28, 52, '一', 12)}<div><b>一路向北</b><span>周杰伦</span></div></div>
+    <div class="ctl"><span style="display:flex;gap:6px">${PREV}</span><span class="pp">${PAUSE}</span>${NEXT}</div></div>
+  ${['图库', '相机', '天气', '日历'].map(n => `<div class="app"><i></i>${n}</div>`).join('')}
+  <div class="app"><i class="me-ic">${ic('wave')}</i>声临其境</div>${['设置', '备忘录'].map(n => `<div class="app"><i></i>${n}</div>`).join('')}<div class="app"><i></i>文件</div>
+  </div>
+  <div class="wlab" style="margin:14px 0 8px">2×2 播控卡片 ↑ · 4×2 律动卡片 ↓</div>
+  <div class="w w42"><div class="bg" style="background:${grad(205)}"></div><i class="shade"></i>${cv(205, 112, '远', 16)}<div style="flex:1;position:relative;display:flex;flex-direction:column;justify-content:space-between;height:112px">
+    <div><b>夜航星</b><span>林间乐队 · 远方信号</span></div><div class="bars">${bars(24)}</div><div class="ctl">${PREV}<span class="pp">${PAUSE}</span>${NEXT}</div></div></div>`;
+
+// ---------- ⑧ 锁屏实况窗 + 灵动岛胶囊 ----------
+const lockPage = () => `<div class="island">${cv(28, 24, '一')}<span class="eq"><i></i><i></i><i></i></span></div>${STATUS}
+  <div class="clock"><b>20:16</b><span>12月8日 星期二</span></div>
+  <div class="live"><div class="top">${cv(28, 54, '一')}<div class="t"><b>一路向北</b><span>周杰伦 · 声临其境</span></div>${ic('heart')}</div>
+    <div class="lrc">後視鏡裏的世界 越來越遠的道別</div><div class="pr"><i></i></div><div class="tm"><span>2:07</span><span>4:55</span></div>
+    <div class="ctl">${PREV}${PAUSE}${NEXT}</div></div>`;
+
+const wall = document.getElementById('wall');
+wall.innerHTML = [
+  phone('', libPage(), '按拼音首字母分组，字母吸顶；右侧索引条可以点、可以按住上下拖，旁边冒出大字母提示。正在播放的歌滚出视野时右下角出现定位按钮，一点就滚回去并闪一下。每首歌右边是它的「律动指纹」：导入时分析出的能量曲线，一眼看出是安静还是炸。底部胶囊播放条：封面是转动的小唱片，外圈是进度环。', '① 曲库'),
+  phone('', albumPage(), '封面放大居中，背景用封面模糊后的颜色铺满；联网补全过的会标出来。歌手页同一套布局，封面换成圆形头像。', '② 专辑详情'),
+  phone('', plPage(), '上面四个是自动歌单：我喜欢、最近播放、最常播放，以及按节拍分析结果挑出来的「律动最强」。下面是自己建的歌单。', '③ 歌单'),
+  phone('', searchPage(), '同时搜歌名、歌手、专辑和歌词全文，命中的字高亮。', '④ 搜索'),
+  phone('', importPage(), '选一个文件夹就自动跑完：扫描、读标签和封面、分析节拍频谱、后台联网补全缺的歌手/专辑/封面/歌词，每一步都显示进度。支持 8 种格式。', '⑤ 导入本地音乐'),
+  phone('', mePage(), '曲库统计和设置：音乐文件夹、自动联网补全、仅 Wi-Fi、繁转简、默认视觉、律动强度、主题色跟随封面、缓存管理。', '⑥ 我的 / 设置'),
+  phone('desk', deskPage(), '鸿蒙桌面服务卡片：2×2 播控卡（封面色背景、上一首 / 暂停 / 下一首），4×2 律动卡（多一条跟着音乐跳的频谱）。', '⑦ 桌面卡片'),
+  phone('lock', lockPage(), '播放时顶部出现实况胶囊（封面 + 跳动小柱），锁屏显示实况窗：歌名、当前歌词、进度和播控。', '⑧ 实况窗 / 锁屏'),
+].join('');
+// 曲库第一屏的分类可以点
+wall.addEventListener('click', e => {
+  const b = e.target.closest('[data-tabs] button'); if (!b) return;
+  const ph = b.closest('.phone'); ph.querySelectorAll('[data-tabs] button').forEach(x => x.classList.toggle('on', x === b));
+  ph.querySelector('[data-body]').innerHTML = libTabs[b.textContent]();
+  ph.querySelector('[data-az]').style.display = b.textContent === '歌曲' ? '' : 'none';
+  syncLocate(ph);
+});
+// ---------- 曲库交互：首字母索引条拖动跳转、正在播放的歌不在视野里时出现定位按钮 ----------
+function syncLocate(ph) {
+  const list = ph.querySelector('[data-body]'), row = list.querySelector('[data-now]'), btn = ph.querySelector('[data-locate]');
+  if (!row) { btn.classList.remove('show'); return; }
+  const top = row.offsetTop - list.scrollTop;
+  btn.classList.toggle('show', top < 30 || top > list.clientHeight - 200);   // 被吸顶字母或底部播放条挡住也算看不见
+}
+document.querySelectorAll('[data-az]').forEach(az => {
+  const ph = az.closest('.phone'), list = ph.querySelector('[data-body]'), bub = ph.querySelector('[data-bubble]');
+  const spans = [...az.children];
+  const jump = e => {
+    const r = az.getBoundingClientRect(), i = Math.max(0, Math.min(spans.length - 1, Math.floor((e.clientY - r.top - 6) / 18)));
+    // 没有歌的字母跳到它后面最近的那组
+    let k = i; while (k < spans.length && spans[k].classList.contains('off')) k++;
+    if (k >= spans.length) { k = i; while (k > 0 && spans[k].classList.contains('off')) k--; }
+    const sec = list.querySelector(`.sec[data-k="${spans[k].textContent}"]`); if (!sec) return;
+    list.style.scrollBehavior = 'auto'; list.scrollTop = sec.offsetTop; list.style.scrollBehavior = '';
+    spans.forEach((s, j) => s.classList.toggle('hit', j === k));
+    bub.textContent = spans[i].textContent; bub.style.top = (az.offsetTop + 6 + i * 18 - 20) + 'px'; bub.classList.add('show');
+  };
+  const end = () => { az.classList.remove('drag'); bub.classList.remove('show'); setTimeout(() => spans.forEach(s => s.classList.remove('hit')), 400); };
+  az.addEventListener('pointerdown', e => { az.setPointerCapture(e.pointerId); az.classList.add('drag'); jump(e); });
+  az.addEventListener('pointermove', e => { if (az.classList.contains('drag')) jump(e); });
+  az.addEventListener('pointerup', end); az.addEventListener('pointercancel', end);
+  list.addEventListener('scroll', () => syncLocate(ph));
+  ph.querySelector('[data-locate]').onclick = () => {
+    const row = list.querySelector('[data-now]'); list.scrollTop = row.offsetTop - list.clientHeight / 2 + 60;
+    row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+  };
+  syncLocate(ph);
+});
+// 每台手机按它展示的那首歌换主题色
+const hues = [hashH('一路向北周杰伦'), 205, 28, 205, 150, 28, 28, 28];
+document.querySelectorAll('.phone').forEach((p, i) => p.setAttribute('style', setAccent(hues[i])));
+
+// ---------- 背景律动层 ----------
+// App 里用当前歌曲的真实节拍和低频能量驱动，这里用 120 BPM 的假节拍演示：每拍一下、每小节第一拍更重
+const AW = 390, AH = 844, GAP = 15;
+const ambs = [];
+document.querySelectorAll('.phone').forEach((p, i) => {
+  if (p.classList.contains('desk') || p.classList.contains('lock')) return;   // 桌面、锁屏有自己的壁纸
+  const c = document.createElement('canvas'); c.className = 'amb'; c.width = AW * 2; c.height = AH * 2; p.prepend(c);
+  const disc = p.querySelector('.disc');
+  // 涟漪从迷你播放条的封面荡开；没有播放条的页面从底部中间
+  const o = disc ? [disc.getBoundingClientRect().left - p.getBoundingClientRect().left + 25, AH - 92 - 32] : [AW / 2, AH - 60];
+  const motes = Array.from({ length: 46 }, () => ({ x: Math.random() * AW, y: Math.random() * AH, v: 6 + Math.random() * 14, r: .6 + Math.random() * 1.6, ph: Math.random() * 6.3 }));
+  ambs.push({ c, g: c.getContext('2d'), hue: hues[i], o, motes, vis: false, rips: [] });
+});
+const io = new IntersectionObserver(es => es.forEach(e => { const a = ambs.find(a => a.c === e.target); if (a) a.vis = e.isIntersecting; }));
+ambs.forEach(a => io.observe(a.c));
+const BEAT = .5; let lastBeat = -1, t0 = performance.now();
+function amb(now) {
+  const t = (now - t0) / 1000, bi = Math.floor(t / BEAT), bt = t - bi * BEAT;
+  const strong = bi % 4 === 0, env = Math.exp(-bt * (strong ? 5 : 8)) * (strong ? 1 : .55);   // 每拍的冲击包络
+  if (bi !== lastBeat) { lastBeat = bi; ambs.forEach(a => { a.rips.push({ t, s: strong ? 1 : .5 }); if (a.rips.length > 4) a.rips.shift(); }); }
+  for (const a of ambs) {
+    if (!a.vis) continue;
+    const g = a.g; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, AW, AH);
+    // ① 点阵：静止时几乎看不见，涟漪经过的地方点变大变亮，像音域回响地形的俯视
+    g.fillStyle = `hsl(${a.hue},70%,70%)`;
+    for (let y = GAP / 2; y < AH; y += GAP) for (let x = GAP / 2; x < AW; x += GAP) {
+      const d = Math.hypot(x - a.o[0], y - a.o[1]);
+      let w = 0; for (const r of a.rips) { const front = (t - r.t) * 260, k = d - front; if (k < 40 && k > -90) w += r.s * Math.exp(-(k * k) / 900) * Math.max(0, 1 - (t - r.t) / 2.6); }
+      const breathe = .5 + .5 * Math.sin(x * .02 + y * .013 + t * .8);   // 平时缓慢起伏
+      const al = .05 + breathe * .05 + w * .5, rad = .8 + w * 1.6;
+      g.globalAlpha = Math.min(.6, al); g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // ② 漂浮粒子：缓缓上浮，节拍来时亮一下
+    for (const m of a.motes) {
+      m.y -= m.v * (1 / 60) * (1 + env * 1.5); if (m.y < -4) { m.y = AH + 4; m.x = Math.random() * AW; }
+      const tw = .3 + .3 * Math.sin(t * 1.3 + m.ph) + env * .5;
+      g.globalAlpha = Math.min(1, Math.max(0, tw)); g.beginPath(); g.arc(m.x + Math.sin(t * .5 + m.ph) * 6, m.y, m.r * 1.3 * (1 + env * .6), 0, 6.283);
+      g.fillStyle = `hsl(${a.hue},80%,${72 + env * 15}%)`; g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  requestAnimationFrame(amb);
+}
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(amb);
+</script>
+</body>
+</html>

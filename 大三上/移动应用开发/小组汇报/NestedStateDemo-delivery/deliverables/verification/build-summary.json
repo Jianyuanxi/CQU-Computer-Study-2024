@@ -1,0 +1,9 @@
+{
+  "build": "[2026-10-25T17:48:20.721] [INFO] debug-file - BUILD SUCCESSFUL in 26 s 153 ms ",
+  "packageSha256": "60661e688359df0bfd4caff7f204f6ee00b9230c21bda4c7d3f83123a5a5170c",
+  "signing": "Unsigned emulator HAP; installed and launched successfully",
+  "sdkTarget": "26.0.0",
+  "sdkCompatible": "6.1.1(24)",
+  "runtimeDevice": "Pura 90 Pro emulator, HarmonyOS 7.0.0.107(SP8), API 26",
+  "validation": "Existing CodeLinter configuration, Hvigor assembleHap, and HDC runtime assertions"
+}

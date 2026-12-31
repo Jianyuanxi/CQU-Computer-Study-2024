@@ -1,0 +1,139 @@
+
+==================== 增：建目录、上传、追加 ====================
+
+$ hdfs dfs -mkdir -p /exp/hdfs-ops/input /exp/hdfs-ops/backup
+
+$ hdfs dfs -put /shared/data/playerinfo.txt /exp/hdfs-ops/input/
+
+$ hdfs dfs -copyFromLocal /shared/data/myword01.txt /shared/data/myword02.txt /exp/hdfs-ops/input/
+
+$ bash -c echo 'Shanghai is a big city' | hdfs dfs -appendToFile - /exp/hdfs-ops/input/myword02.txt
+
+$ hdfs dfs -touchz /exp/hdfs-ops/input/empty.txt
+
+==================== 查：列目录、看内容、统计 ====================
+
+$ hdfs dfs -ls -R /exp/hdfs-ops
+drwxr-xr-x   - root supergroup          0 2026-10-17 12:02 /exp/hdfs-ops/backup
+drwxr-xr-x   - root supergroup          0 2026-10-17 12:02 /exp/hdfs-ops/input
+-rw-r--r--   1 root supergroup          0 2026-10-17 12:02 /exp/hdfs-ops/input/empty.txt
+-rw-r--r--   1 root supergroup         28 2026-10-17 12:02 /exp/hdfs-ops/input/myword01.txt
+-rw-r--r--   1 root supergroup         54 2026-10-17 12:02 /exp/hdfs-ops/input/myword02.txt
+-rw-r--r--   1 root supergroup        118 2026-10-17 12:02 /exp/hdfs-ops/input/playerinfo.txt
+
+$ hdfs dfs -cat /exp/hdfs-ops/input/playerinfo.txt
+Alex,James,Lax,Genu
+Kerry,Mary,Olivia,William
+Hale,Edith,Vera,Robert
+Mary,Olivia,James,Lax
+Edith,Vera,Robertm,Genu
+$ hdfs dfs -tail /exp/hdfs-ops/input/myword02.txt
+Beijing is the capital of ChinaShanghai is a big city
+
+$ hdfs dfs -count /exp/hdfs-ops
+           3            4                200 /exp/hdfs-ops
+
+$ hdfs dfs -du -h /exp/hdfs-ops/input
+0    0    /exp/hdfs-ops/input/empty.txt
+28   28   /exp/hdfs-ops/input/myword01.txt
+54   54   /exp/hdfs-ops/input/myword02.txt
+118  118  /exp/hdfs-ops/input/playerinfo.txt
+
+$ hdfs dfs -stat 名称:%n 大小:%b 副本:%r 块大小:%o 修改时间:%y /exp/hdfs-ops/input/playerinfo.txt
+??????:playerinfo.txt ??????:118 ??????:1 ?????????:134217728 ????????????:2026-10-17 12:02:29
+
+$ hdfs dfs -test -e /exp/hdfs-ops/input/empty.txt
+test -e 返回码: 0（0 表示存在）
+
+==================== 改：复制、移动重命名、权限、副本数 ====================
+
+$ hdfs dfs -cp /exp/hdfs-ops/input/playerinfo.txt /exp/hdfs-ops/backup/
+
+$ hdfs dfs -mv /exp/hdfs-ops/backup/playerinfo.txt /exp/hdfs-ops/backup/playerinfo.bak
+
+$ hdfs dfs -chmod 640 /exp/hdfs-ops/backup/playerinfo.bak
+
+$ hdfs dfs -setrep 1 /exp/hdfs-ops/backup/playerinfo.bak
+Replication 1 set: /exp/hdfs-ops/backup/playerinfo.bak
+
+$ hdfs dfs -ls /exp/hdfs-ops/backup
+Found 1 items
+-rw-r-----   1 root supergroup        118 2026-10-17 12:02 /exp/hdfs-ops/backup/playerinfo.bak
+
+==================== 下载：get 与 getmerge ====================
+
+$ hdfs dfs -get /exp/hdfs-ops/input/playerinfo.txt /tmp/hdfs-ops/
+
+$ hdfs dfs -getmerge /exp/hdfs-ops/input/myword01.txt /exp/hdfs-ops/input/myword02.txt /tmp/hdfs-ops/merged.txt
+
+$ ls -l /tmp/hdfs-ops
+total 8
+-rw-r--r-- 1 root root  82 Oct 17 12:02 merged.txt
+-rw-r--r-- 1 root root 118 Oct 17 12:02 playerinfo.txt
+
+$ cat /tmp/hdfs-ops/merged.txt
+I love Beijing
+I love ChinaBeijing is the capital of ChinaShanghai is a big city
+
+==================== 块与副本：fsck ====================
+
+$ hdfs fsck /exp/hdfs-ops/input/playerinfo.txt -files -blocks -locations
+Connecting to namenode via http://localhost:9870/fsck?ugi=root&files=1&blocks=1&locations=1&path=%2Fexp%2Fhdfs-ops%2Finput%2Fplayerinfo.txt
+FSCK started by root (auth:SIMPLE) from /127.0.0.1 for path /exp/hdfs-ops/input/playerinfo.txt at Sat Oct 17 12:02:52 UTC 2026
+
+/exp/hdfs-ops/input/playerinfo.txt 118 bytes, replicated: replication=1, 1 block(s):  OK
+0. BP-559759295-172.19.0.2-1792236715209:blk_1073741994_1171 len=118 Live_repl=1  [DatanodeInfoWithStorage[127.0.0.1:9866,DS-84175edf-ec6c-49ee-8491-ada426d46e13,DISK]]
+
+
+Status: HEALTHY
+ Number of data-nodes:	1
+ Number of racks:		1
+ Total dirs:			0
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	118 B
+ Total files:	1
+ Total blocks (validated):	1 (avg. block size 118 B)
+ Minimally replicated blocks:	1 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	1
+ Average block replication:	1.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Sat Oct 17 12:02:52 UTC 2026 in 1 milliseconds
+
+
+The filesystem under path '/exp/hdfs-ops/input/playerinfo.txt' is HEALTHY
+
+==================== 删：文件、目录 ====================
+
+$ hdfs dfs -rm /exp/hdfs-ops/input/empty.txt
+Deleted /exp/hdfs-ops/input/empty.txt
+
+$ hdfs dfs -rm -r -skipTrash /exp/hdfs-ops/backup
+Deleted /exp/hdfs-ops/backup
+
+$ hdfs dfs -ls -R /exp/hdfs-ops
+drwxr-xr-x   - root supergroup          0 2026-10-17 12:02 /exp/hdfs-ops/input
+-rw-r--r--   1 root supergroup         28 2026-10-17 12:02 /exp/hdfs-ops/input/myword01.txt
+-rw-r--r--   1 root supergroup         54 2026-10-17 12:02 /exp/hdfs-ops/input/myword02.txt
+-rw-r--r--   1 root supergroup        118 2026-10-17 12:02 /exp/hdfs-ops/input/playerinfo.txt

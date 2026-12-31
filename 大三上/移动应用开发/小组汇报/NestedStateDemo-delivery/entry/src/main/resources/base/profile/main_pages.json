@@ -1,0 +1,8 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/V1Fixed",
+    "pages/V2Trace",
+    "pages/Compare"
+  ]
+}

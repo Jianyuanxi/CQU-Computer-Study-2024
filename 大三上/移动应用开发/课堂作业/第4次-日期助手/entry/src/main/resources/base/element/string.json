@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "日期助手"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "日期计算与倒计时管理"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "日期助手"
+    },
+    {
+      "name": "widget_display_name",
+      "value": "最近倒计时"
+    },
+    {
+      "name": "widget_desc",
+      "value": "在桌面显示最近一个倒计时"
+    }
+  ]
+}

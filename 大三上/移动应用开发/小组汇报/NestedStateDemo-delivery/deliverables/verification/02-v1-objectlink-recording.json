@@ -1,0 +1,25 @@
+{
+  "version": "02-v1-objectlink",
+  "duration": 20.24564410000039,
+  "frames": 36,
+  "events": [
+    {
+      "at": 3.636,
+      "action": "modify-button"
+    },
+    {
+      "at": 7.621,
+      "action": "modify-button"
+    },
+    {
+      "at": 11.536,
+      "action": "reset-button"
+    },
+    {
+      "at": 15.43,
+      "action": "modify-button"
+    }
+  ],
+  "capture": "Continuous HDC device snapshots with original capture intervals",
+  "effectiveCaptureFps": 1.78
+}

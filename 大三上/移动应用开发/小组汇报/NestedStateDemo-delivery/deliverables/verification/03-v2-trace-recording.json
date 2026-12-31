@@ -1,0 +1,25 @@
+{
+  "version": "03-v2-trace",
+  "duration": 20.208150999999816,
+  "frames": 37,
+  "events": [
+    {
+      "at": 3.554,
+      "action": "modify-button"
+    },
+    {
+      "at": 7.329,
+      "action": "modify-button"
+    },
+    {
+      "at": 11.742,
+      "action": "reset-button"
+    },
+    {
+      "at": 15.752,
+      "action": "modify-button"
+    }
+  ],
+  "capture": "Continuous HDC device snapshots with original capture intervals",
+  "effectiveCaptureFps": 1.83
+}

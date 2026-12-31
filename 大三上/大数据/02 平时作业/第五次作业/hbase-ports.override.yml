@@ -1,0 +1,7 @@
+# 在实验一的 Hadoop 容器上额外映射 HBase 的 Web 端口
+# 用法：docker compose -f <hadoop-docker>/docker-compose.yml -f hbase-ports.override.yml up -d
+services:
+  hadoop:
+    ports:
+      - "127.0.0.1:16010:16010"  # HBase Master Web UI
+      - "127.0.0.1:16030:16030"  # HBase RegionServer Web UI

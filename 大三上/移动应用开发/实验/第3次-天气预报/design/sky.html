@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天空样张</title>
+<style>
+  :root { --bg:#0E1117; --panel:#171B23; --line:#2A303B; --txt:#E8ECF2; --sub:#9AA3B2; --acc:#6FB0F0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.5 "PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif; }
+  .wrap { display:flex; gap:28px; padding:24px; align-items:flex-start; flex-wrap:wrap; }
+  .phone { position:relative; width:390px; height:844px; border-radius:44px; overflow:hidden; box-shadow:0 0 0 10px #05070A, 0 30px 80px rgba(0,0,0,.6); flex:none; }
+  .phone canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .ui { position:absolute; inset:0; color:#fff; pointer-events:none; transition:opacity .3s; }
+  .ui .status { display:flex; justify-content:space-between; padding:14px 28px; font-weight:600; font-size:15px; }
+  .ui .hero { text-align:center; margin-top:60px; }
+  .ui .hero .c { font-size:30px; font-weight:500; }
+  .ui .hero .t { font-size:96px; font-weight:200; line-height:1.05; margin-left:24px; }
+  .ui .hero .w { font-size:20px; }
+  .ui .hero .r { font-size:15px; opacity:.8; }
+  .ui .tip { margin:16px 16px 0; padding:10px 14px; border-radius:16px; background:rgba(0,0,0,.16); font-size:14px; }
+  .ui .card { margin:12px 16px 0; height:150px; border-radius:22px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); padding:14px 16px; font-size:13px; }
+  .ui .card b { display:block; font-size:13px; opacity:.6; font-weight:400; margin-bottom:8px; }
+  .ui .hours { display:flex; justify-content:space-between; font-size:13px; }
+  .ctrl { width:360px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .ctrl h3 { margin:0 0 10px; font-size:13px; color:var(--sub); font-weight:500; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  button { background:#222833; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:7px 12px; font:inherit; cursor:pointer; }
+  button.on { background:var(--acc); border-color:var(--acc); color:#06121F; font-weight:600; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .val { float:right; color:var(--txt); font-variant-numeric:tabular-nums; }
+  label.chk { display:flex; gap:8px; align-items:center; cursor:pointer; }
+  .note { color:var(--sub); font-size:12px; margin-top:6px; }
+  .grid { display:grid; grid-template-columns:repeat(4, 195px); gap:14px; }
+  .mini { position:relative; width:195px; height:422px; border-radius:24px; overflow:hidden; box-shadow:0 0 0 5px #05070A; }
+  .mini canvas { width:100%; height:100%; display:block; }
+  .mini span { position:absolute; left:12px; top:10px; color:#fff; font-size:13px; text-shadow:0 1px 4px rgba(0,0,0,.5); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone" id="phone">
+    <canvas id="main"></canvas>
+    <div class="ui" id="ui">
+      <div class="status"><span id="clock">07:00</span><span>100</span></div>
+      <div class="hero">
+        <div class="c">武汉</div><div class="t">15°</div>
+        <div class="w" id="wname">晴</div><div class="r">最高 17°  最低 7°  体感 14°</div>
+      </div>
+      <div class="tip">✓ 今天不用带伞。早晚温差 10°，注意增减衣物。</div>
+      <div class="card"><b>24 小时预报</b><div class="hours"><span>现在</span><span>18时</span><span>19时</span><span>20时</span><span>21时</span></div></div>
+      <div class="card"><b>7 天预报</b></div>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <h3>天气</h3>
+    <div class="row" id="wbtns"></div>
+    <h3>时间 <span class="val" id="hv"></span></h3>
+    <input type="range" id="hour" min="0" max="24" step="0.05" value="7">
+    <div class="row" style="margin-top:8px" id="tbtns"></div>
+    <h3>风速 <span class="val" id="wv"></span></h3>
+    <input type="range" id="wind" min="0" max="60" step="1" value="8">
+    <div class="note" style="margin-bottom:18px">超过 25 km/h 出现风痕和飘叶，云和雨丝也会被吹斜、变快。</div>
+    <h3>页面滚动 <span class="val" id="sv"></span></h3>
+    <input type="range" id="scroll" min="0" max="1" step="0.01" value="0">
+    <div class="note" style="margin-bottom:18px">往下滚时太阳/月亮和光晕上移淡出，不和下面的卡片抢。</div>
+    <label class="chk"><input type="checkbox" id="showui" checked> 叠加界面看文字是否清楚</label>
+    <div class="note">日出 06:53，日落 17:23（取自武汉今日数据）。天色、太阳高度和颜色随时间连续变化。</div>
+  </div>
+
+  <div>
+    <h3 style="margin:0 0 12px;color:#9AA3B2;font-weight:500;font-size:13px">同一时刻的所有天气 <span id="gt"></span></h3>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<script>
+/* ================= 天空场景引擎（只用 Canvas 2D，便于移植到 ArkTS Canvas） ================= */
+const SUNRISE = 6.88, SUNSET = 17.38;
+const WEATHERS = [
+  ['clear', '晴'], ['partly', '少云'], ['overcast', '阴'], ['rain', '雨'],
+  ['storm', '雷雨'], ['snow', '雪'], ['fog', '雾']
+];
+
+// 天空四段渐变（上→下），按 天气 × 时段
+const PAL = {
+  clear:    { night:['#040817','#0A1532','#15295A','#22396B'], dawn:['#24305E','#5B5A93','#D98A78','#F6C59A'],
+              day:['#1460C8','#2F7FDB','#5A9DE6','#7DB4EC'],   dusk:['#1A2350','#55357A','#C8604F','#EE9A5C'] },
+  partly:   { night:['#060B1C','#0F1A36','#1B2B52','#273A64'], dawn:['#2E3863','#626391','#C98E83','#E8BE9E'],
+              day:['#2268C4','#3E86D6','#669FDF','#86B4E4'],   dusk:['#20294F','#5A3D74','#B76858','#DB9468'] },
+  overcast: { night:['#0D121E','#161D2C','#20293A','#2A3446'], dawn:['#3E4560','#626780','#8E8790','#A79A98'],
+              day:['#566F8E','#6F87A3','#8A9EB5','#9DAEC1'],   dusk:['#363A55','#5A5470','#86707A','#A08482'] },
+  rain:     { night:['#080C13','#0F151F','#18202C','#202A37'], dawn:['#2A3141','#3D4657','#56606F','#677180'],
+              day:['#35445A','#4A5A70','#617186','#727F92'],   dusk:['#262A3B','#3B3D50','#555564','#665F6B'] },
+  storm:    { night:['#05070C','#0B0F17','#131824','#1A2130'], dawn:['#1A1E2B','#262B3A','#363C4C','#434A5A'],
+              day:['#1E2533','#2A3243','#384154','#455064'],   dusk:['#1A1B28','#292A3A','#3A3A4C','#48465A'] },
+  snow:     { night:['#141B28','#1F2938','#2C384A','#3A475B'], dawn:['#58607E','#7D829C','#A9A4B4','#C4BCC6'],
+              day:['#7C93AE','#93A8C0','#ABBDD0','#BCCBDA'],   dusk:['#4A4D68','#6D6A85','#968A9C','#AE9FAE'] },
+  fog:      { night:['#151A21','#1E242C','#283038','#323A43'], dawn:['#6D6E7A','#8A8A92','#A7A3A5','#B8B2B0'],
+              day:['#8C98A4','#9FAAB4','#B2BBC3','#BDC5CC'],   dusk:['#5E5C6A','#7C7581','#9A8F93','#AA9D9E'] },
+};
+// 云的亮面/暗面颜色，按 天气组 × 时段
+const CLOUD = {
+  light: { night:['#3A4560','#1C2334'], dawn:['#FFD9C4','#8C7390'], day:['#FFFFFF','#AEBBCB'], dusk:['#FFC9A6','#6E5272'] },
+  grey:  { night:['#2C3445','#161B26'], dawn:['#B5ADB3','#5C5868'], day:['#D9DEE5','#8592A2'], dusk:['#A8949A','#4E4458'] },
+  dark:  { night:['#1D232F','#0B0E14'], dawn:['#6B6B78','#2C2E39'], day:['#8A93A0','#3E4552'], dusk:['#625C69','#2A2634'] },
+};
+const CLOUD_GROUP = { clear:'light', partly:'light', overcast:'grey', snow:'grey', fog:'grey', rain:'dark', storm:'dark' };
+
+/* ---------- 小工具 ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+function hex(c) { return [parseInt(c.slice(1,3),16), parseInt(c.slice(3,5),16), parseInt(c.slice(5,7),16)]; }
+function mix(c1, c2, t) { const a = hex(c1), b = hex(c2); return '#' + a.map((v,i)=>Math.round(lerp(v,b[i],t)).toString(16).padStart(2,'0')).join(''); }
+function rgba(c, a) { const v = hex(c); return `rgba(${v[0]},${v[1]},${v[2]},${a})`; }
+function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+/** 当前时刻落在哪两个时段之间：返回 [时段A, 时段B, 混合比] */
+function phaseAt(h) {
+  const k = [[0,'night'],[SUNRISE-0.9,'night'],[SUNRISE,'dawn'],[SUNRISE+1.3,'day'],[SUNSET-1.3,'day'],[SUNSET,'dusk'],[SUNSET+0.9,'night'],[24,'night']];
+  for (let i = 0; i < k.length - 1; i++) {
+    if (h >= k[i][0] && h <= k[i+1][0]) {
+      return [k[i][1], k[i+1][1], smooth((h - k[i][0]) / Math.max(0.001, k[i+1][0] - k[i][0]))];
+    }
+  }
+  return ['night','night',0];
+}
+function blend(table, h) {
+  const [a, b, t] = phaseAt(h);
+  return table[a].map((c, i) => mix(c, table[b][i], t));
+}
+/** 夜色权重 0~1（星星、月亮用） */
+function nightness(h) {
+  if (h < SUNRISE - 0.6 || h > SUNSET + 0.6) return 1;
+  if (h < SUNRISE + 0.4) return clamp((SUNRISE + 0.4 - h) / 1.0, 0, 1);
+  if (h > SUNSET - 0.4) return clamp((h - (SUNSET - 0.4)) / 1.0, 0, 1);
+  return 0;
+}
+
+/* ---------- 云朵贴图：几十个柔和圆团堆出体积感，上亮下暗 ---------- */
+function makeCloud(w, h, seed, light, shadow) {
+  const cv = new OffscreenCanvas(w, h), g = cv.getContext('2d');
+  const r = rnd(seed), n = 46;
+  const puffs = [];
+  for (let i = 0; i < n; i++) {
+    const t = r();
+    const px = w * (0.12 + 0.76 * t);
+    const top = Math.sin(Math.PI * t) * 0.55 + 0.25 * r();       // 中间鼓起
+    const py = h * (0.78 - top * 0.55 * (0.6 + 0.4 * r()));
+    const pr = h * (0.16 + 0.22 * r()) * (0.6 + Math.sin(Math.PI * t) * 0.6);
+    puffs.push([px, py, pr]);
+  }
+  puffs.sort((a, b) => b[1] - a[1]);                                // 先画下面的，上面的盖住
+  for (const [px, py, pr] of puffs) {
+    const lit = clamp(1 - (py - h * 0.2) / (h * 0.7), 0, 1);        // 越高越亮
+    const c = mix(shadow, light, 0.25 + 0.75 * lit);
+    const gr = g.createRadialGradient(px - pr * 0.25, py - pr * 0.35, pr * 0.05, px, py, pr);
+    gr.addColorStop(0, rgba(c, 0.95));
+    gr.addColorStop(0.55, rgba(c, 0.75));
+    gr.addColorStop(1, rgba(c, 0));
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+  }
+  // 底部压暗，像云的阴影面
+  g.globalCompositeOperation = 'source-atop';
+  const lg = g.createLinearGradient(0, h * 0.35, 0, h);
+  lg.addColorStop(0, rgba(shadow, 0));
+  lg.addColorStop(1, rgba(shadow, 0.55));
+  g.fillStyle = lg; g.fillRect(0, 0, w, h);
+  return cv;
+}
+
+class Scene {
+  constructor(canvas, scale = 1) {
+    this.cv = canvas; this.g = canvas.getContext('2d');
+    this.scale = scale;
+    this.weather = 'clear'; this.hour = 7; this.wind = 8; this.scroll = 0;
+    this.t = 0; this.flash = 0; this.bolt = null; this.nextBolt = 3; this.meteor = null; this.nextMeteor = 4;
+    this.spriteKey = '';
+    this.resize();
+  }
+  resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const r = this.cv.getBoundingClientRect();
+    this.W = r.width; this.H = r.height;
+    this.cv.width = r.width * dpr; this.cv.height = r.height * dpr;
+    this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.seed();
+  }
+  set(weather, hour, wind, scroll) {
+    if (weather !== this.weather) { this.weather = weather; this.seed(); }
+    this.hour = hour; this.wind = wind; this.scroll = scroll;
+  }
+  /** 按天气生成粒子和云层 */
+  seed() {
+    const W = this.W, H = this.H, r = rnd(7 + WEATHERS.findIndex(w => w[0] === this.weather) * 101);
+    const w = this.weather;
+    const cloudCount = { clear:2, partly:5, overcast:11, rain:10, storm:11, snow:8, fog:4 }[w];
+    this.clouds = [];
+    for (let i = 0; i < cloudCount; i++) {
+      const depth = 0.45 + 0.55 * (i / Math.max(1, cloudCount - 1));          // 远→近
+      const dense = w === 'overcast' || w === 'rain' || w === 'storm';
+      const cw = (w === 'clear' ? 200 : dense ? 420 : 300) * depth * (0.8 + 0.4 * r());
+      this.clouds.push({
+        x: r() * (W + cw) - cw * 0.5,
+        y: (dense ? -40 + r() * H * 0.36 : 40 + r() * H * 0.3) + (1 - depth) * 20,
+        w: cw, h: cw * (w === 'clear' ? 0.28 : 0.5), depth, seed: Math.floor(r() * 1e6),
+        alpha: (w === 'clear' ? 0.5 : w === 'fog' ? 0.35 : 0.9) * (0.55 + 0.45 * depth)
+      });
+    }
+    this.clouds.sort((a, b) => a.depth - b.depth);
+    this.spriteKey = '';
+    // 雨：三层（远细短淡 → 近粗长亮）
+    this.drops = [];
+    if (w === 'rain' || w === 'storm') {
+      const n = w === 'storm' ? 260 : 200;
+      for (let i = 0; i < n; i++) {
+        const layer = i % 3;
+        this.drops.push({ x: r() * W, y: r() * H, layer, v: 0.8 + r() * 0.4 });
+      }
+      this.splashes = [];
+      this.glass = [];
+      for (let i = 0; i < 22; i++) this.glass.push({ x: r() * W, y: r() * H, r: 2 + r() * 4.5, vy: 0, wait: r() * 8 });
+    }
+    // 雪：三层
+    this.flakes = [];
+    if (w === 'snow') {
+      for (let i = 0; i < 150; i++) this.flakes.push({ x: r() * W, y: r() * H, layer: i % 3, p: r() * 6.28, v: 0.7 + r() * 0.6 });
+    }
+    // 星星
+    this.stars = [];
+    for (let i = 0; i < 130; i++) this.stars.push({ x: r() * W, y: r() * H * 0.62, s: r(), p: r() * 6.28 });
+    // 雾带
+    this.fogs = [];
+    for (let i = 0; i < 6; i++) this.fogs.push({ x: r() * W, y: H * (0.25 + i * 0.13), w: W * (1.2 + r()), v: 4 + r() * 6 });
+    // 风：风痕和叶子
+    this.streaks = []; this.leaves = [];
+    for (let i = 0; i < 14; i++) this.streaks.push({ x: r() * W, y: r() * H, l: 60 + r() * 120, v: 0.6 + r() * 0.6 });
+    for (let i = 0; i < 7; i++) this.leaves.push({ x: r() * W, y: r() * H, p: r() * 6.28, s: 5 + r() * 4 });
+  }
+  /** 云贴图随时段变色：时段变化超过一定量才重画 */
+  ensureSprites() {
+    const grp = CLOUD_GROUP[this.weather];
+    const key = grp + '|' + this.weather + '|' + Math.round(this.hour * 4);
+    if (key === this.spriteKey) return;
+    this.spriteKey = key;
+    const [a, b, t] = phaseAt(this.hour);
+    const light = mix(CLOUD[grp][a][0], CLOUD[grp][b][0], t), shadow = mix(CLOUD[grp][a][1], CLOUD[grp][b][1], t);
+    for (const c of this.clouds) c.img = makeCloud(Math.ceil(c.w), Math.ceil(c.h), c.seed, light, shadow);
+  }
+
+  frame(dt) {
+    this.t += dt;
+    const g = this.g, W = this.W, H = this.H, w = this.weather, h = this.hour;
+    const windK = 1 + this.wind / 18;
+    const fade = 1 - this.scroll;                   // 滚动后天体淡出
+    const lift = this.scroll * H * 0.28;
+    this.ensureSprites();
+
+    /* 1. 天空渐变 */
+    const sky = blend(PAL[w], h);
+    const lg = g.createLinearGradient(0, 0, 0, H);
+    sky.forEach((c, i) => lg.addColorStop(i / 3, c));
+    g.fillStyle = lg; g.fillRect(0, 0, W, H);
+
+    const night = nightness(h);
+    const clearness = { clear:1, partly:0.85, overcast:0.15, rain:0, storm:0, snow:0.1, fog:0.2 }[w];
+
+    /* 2. 星空 + 流星 */
+    if (night > 0 && clearness > 0.1) {
+      for (const s of this.stars) {
+        const a = night * clearness * (0.25 + 0.75 * Math.abs(Math.sin(this.t * (0.6 + s.s * 1.6) + s.p))) * (0.5 + s.s * 0.5);
+        g.fillStyle = `rgba(255,255,255,${a})`;
+        g.beginPath(); g.arc(s.x, s.y - lift * 0.5, 0.5 + s.s * 1.1, 0, 6.283); g.fill();
+      }
+      if (w === 'clear') this.drawMeteor(dt, night);
+    }
+
+    /* 3. 太阳 / 月亮 */
+    const dayT = (h - SUNRISE) / (SUNSET - SUNRISE);
+    if (dayT > -0.06 && dayT < 1.06) this.drawSun(clamp(dayT, -0.06, 1.06), clearness, fade, lift);
+    if (night > 0) {
+      let nt = (h >= SUNSET ? h - SUNSET : h + 24 - SUNSET) / (24 - SUNSET + SUNRISE);
+      this.drawMoon(nt, night * Math.max(clearness, 0.25), fade, lift);
+    }
+
+    /* 4. 云层（远慢近快，风大更快） */
+    for (const c of this.clouds) {
+      c.x += dt * (6 + 14 * c.depth) * windK * this.scale;
+      if (c.x > W + 20) c.x = -c.w - 20;
+      if (!c.img) continue;
+      g.globalAlpha = c.alpha * (w === 'clear' ? Math.max(0.35, fade) : 1);
+      g.drawImage(c.img, c.x, c.y - lift * (0.3 + 0.3 * c.depth), c.w, c.h);
+    }
+    g.globalAlpha = 1;
+    // 阴天/雨天：整片低云压顶
+    if (w === 'overcast' || w === 'rain' || w === 'storm') {
+      const top = blend(PAL[w], h)[0];
+      const og = g.createLinearGradient(0, 0, 0, H * 0.55);
+      og.addColorStop(0, rgba(top, 0.75)); og.addColorStop(1, rgba(top, 0));
+      g.fillStyle = og; g.fillRect(0, 0, W, H * 0.55);
+    }
+
+    /* 5. 天气粒子 */
+    if (w === 'rain' || w === 'storm') this.drawRain(dt, windK);
+    if (w === 'snow') this.drawSnow(dt, windK);
+    if (w === 'fog') this.drawFog(dt, windK);
+    if (w === 'storm') this.drawStorm(dt);
+    if (this.wind >= 25 && w !== 'rain' && w !== 'storm') this.drawWind(dt);
+
+    /* 6. 正文区（城市、温度、结论）背后一圈很淡的压暗，任何天气下白字都清楚 */
+    const hx = W / 2, hy = 190 - lift;
+    const vg = g.createRadialGradient(hx, hy, 0, hx, hy, W * 0.62);
+    vg.addColorStop(0, `rgba(8,14,28,${0.16 * fade})`); vg.addColorStop(1, 'rgba(8,14,28,0)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    /* 7. 下半部轻微压暗，保证白字和玻璃卡片清楚 */
+    const sg = g.createLinearGradient(0, H * 0.35, 0, H);
+    sg.addColorStop(0, 'rgba(8,14,28,0)'); sg.addColorStop(1, 'rgba(8,14,28,0.22)');
+    g.fillStyle = sg; g.fillRect(0, H * 0.35, W, H * 0.65);
+  }
+
+  drawSun(t, clear, fade, lift) {
+    const g = this.g, W = this.W, H = this.H;
+    const e = Math.sin(Math.PI * clamp(t, 0, 1));           // 高度 0（地平线）~1（正午）
+    // 轨迹避开正文：低空时贴左右边缘，升高后沿屏幕顶边走，正午日轮一半在屏幕外
+    const x = W * (0.04 + 0.92 * t);
+    const y = lerp(H * 0.24, -18, Math.pow(e, 0.6)) - lift;
+    const vis = clear * fade * clamp((t + 0.06) / 0.1, 0, 1) * clamp((1.06 - t) / 0.1, 0, 1);
+    if (vis <= 0.01) return;
+    const warm = mix('#FF7A3A', '#FFF3D2', smooth(clamp(e / 0.55, 0, 1)));
+    g.save(); g.globalCompositeOperation = 'lighter';
+    // 低空时地平线一片暖光
+    if (e < 0.45) {
+      const k = (0.45 - e) / 0.45;
+      const hg = g.createRadialGradient(x, H * 0.48, 0, x, H * 0.48, W * 1.1);
+      hg.addColorStop(0, rgba('#FF9A5A', 0.35 * k * vis)); hg.addColorStop(1, rgba('#FF9A5A', 0));
+      g.fillStyle = hg; g.fillRect(0, 0, W, H);
+    }
+    // 大光晕
+    const R = (140 + (1 - e) * 80) * (0.9 + Math.sin(this.t * 0.6) * 0.04);
+    const gg = g.createRadialGradient(x, y, 0, x, y, R * 2.2);
+    gg.addColorStop(0, rgba(warm, 0.42 * vis)); gg.addColorStop(0.1, rgba(warm, 0.18 * vis));
+    gg.addColorStop(0.35, rgba(warm, 0.05 * vis)); gg.addColorStop(1, rgba(warm, 0));
+    g.fillStyle = gg; g.fillRect(x - R * 2.2, y - R * 2.2, R * 4.4, R * 4.4);
+    // 晴天高空：极淡的光芒缓慢旋转
+    if (this.weather === 'clear' && e > 0.25) {
+      g.translate(x, y); g.rotate(this.t * 0.02);
+      for (let i = 0; i < 10; i++) {
+        g.rotate(Math.PI / 5);
+        const bg = g.createLinearGradient(0, 0, W, 0);
+        bg.addColorStop(0, rgba('#FFFFFF', 0.045 * vis)); bg.addColorStop(0.5, rgba('#FFFFFF', 0));
+        g.fillStyle = bg;
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(W, -22); g.lineTo(W, 22); g.closePath(); g.fill();
+      }
+      g.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+    }
+    // 日轮
+    const core = g.createRadialGradient(x, y, 0, x, y, 26);
+    core.addColorStop(0, rgba('#FFFFFF', vis)); core.addColorStop(0.55, rgba(warm, 0.9 * vis)); core.addColorStop(1, rgba(warm, 0));
+    g.fillStyle = core; g.beginPath(); g.arc(x, y, 26, 0, 6.283); g.fill();
+    // 镜头光斑：沿太阳→对侧上角的连线（不穿过中间的正文区）
+    if (this.weather === 'clear' && e > 0.2) {
+      const cx = x < W / 2 ? W * 1.05 : -W * 0.05, cy = H * 0.12;
+      [[0.35, 18, 0.06], [0.6, 8, 0.08], [0.85, 30, 0.04], [1.25, 14, 0.05]].forEach(([k, r, a]) => {
+        const fx = x + (cx - x) * k, fy = y + (cy - y) * k;
+        const fg = g.createRadialGradient(fx, fy, 0, fx, fy, r);
+        fg.addColorStop(0, rgba('#BFE3FF', a * vis)); fg.addColorStop(0.7, rgba('#9FD0FF', a * 0.6 * vis)); fg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = fg; g.beginPath(); g.arc(fx, fy, r, 0, 6.283); g.fill();
+      });
+    }
+    g.restore();
+  }
+
+  drawMoon(t, vis, fade, lift) {
+    vis *= fade;
+    if (vis <= 0.02) return;
+    const g = this.g, W = this.W, H = this.H;
+    const e = Math.sin(Math.PI * clamp(t, 0, 1));
+    const x = W * (0.06 + 0.88 * t), y = lerp(H * 0.22, 52, Math.pow(e, 0.6)) - lift;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const hg = g.createRadialGradient(x, y, 0, x, y, 160);
+    hg.addColorStop(0, rgba('#C9D6FF', 0.22 * vis)); hg.addColorStop(0.3, rgba('#9FB2E8', 0.08 * vis)); hg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = hg; g.fillRect(x - 160, y - 160, 320, 320);
+    g.globalCompositeOperation = 'source-over';
+    // 月面：明暗渐变 + 几块月海
+    const mg = g.createRadialGradient(x - 6, y - 6, 2, x, y, 20);
+    mg.addColorStop(0, rgba('#FFFDF4', vis)); mg.addColorStop(1, rgba('#D9DCE6', vis));
+    g.fillStyle = mg; g.beginPath(); g.arc(x, y, 19, 0, 6.283); g.fill();
+    g.fillStyle = rgba('#AEB4C4', 0.45 * vis);
+    [[-6, -4, 5], [5, 3, 4], [-2, 8, 3], [7, -7, 2.4]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(x + dx, y + dy, r, 0, 6.283); g.fill(); });
+    g.restore();
+  }
+
+  drawMeteor(dt, night) {
+    this.nextMeteor -= dt;
+    if (!this.meteor && this.nextMeteor <= 0) {
+      this.meteor = { x: this.W * (0.3 + Math.random() * 0.6), y: this.H * Math.random() * 0.2, life: 0 };
+      this.nextMeteor = 5 + Math.random() * 7;
+    }
+    if (!this.meteor) return;
+    const m = this.meteor, g = this.g;
+    m.life += dt;
+    const k = m.life / 0.9;
+    if (k >= 1) { this.meteor = null; return; }
+    const x = m.x - k * 180, y = m.y + k * 90;
+    const lg = g.createLinearGradient(x, y, x + 70, y - 35);
+    lg.addColorStop(0, `rgba(255,255,255,${0.9 * (1 - k) * night})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = lg; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 70, y - 35); g.stroke();
+  }
+
+  drawRain(dt, windK) {
+    const g = this.g, W = this.W, H = this.H;
+    const slant = 0.12 + this.wind / 120;
+    const L = [[8, 0.18, 0.7, 520], [14, 0.28, 1.0, 760], [24, 0.42, 1.5, 1050]];   // 长度、透明度、线宽、速度
+    for (let layer = 0; layer < 3; layer++) {
+      const [len, a, lw, sp] = L[layer];
+      g.strokeStyle = `rgba(200,220,245,${a})`; g.lineWidth = lw;
+      g.beginPath();
+      for (const d of this.drops) {
+        if (d.layer !== layer) continue;
+        d.y += dt * sp * d.v * (this.weather === 'storm' ? 1.2 : 1);
+        d.x += dt * sp * d.v * slant;
+        if (d.y > H) {
+          if (layer === 2 && Math.random() < 0.5) this.splashes.push({ x: d.x, y: H - 30 - Math.random() * 140, life: 0 });
+          d.y = -len - Math.random() * 60; d.x = Math.random() * (W + 100) - 100;
+        }
+        if (d.x > W + 20) d.x -= W + 40;
+        g.moveTo(d.x, d.y); g.lineTo(d.x - len * slant, d.y - len);
+      }
+      g.stroke();
+    }
+    // 落地溅起的小水圈
+    g.strokeStyle = 'rgba(210,228,250,0.35)'; g.lineWidth = 1;
+    this.splashes = this.splashes.filter(s => (s.life += dt) < 0.35);
+    for (const s of this.splashes) {
+      const k = s.life / 0.35;
+      g.globalAlpha = 1 - k;
+      g.beginPath(); g.ellipse(s.x, s.y, 3 + k * 9, 1 + k * 2.5, 0, 0, 6.283); g.stroke();
+    }
+    g.globalAlpha = 1;
+    // 玻璃上的水珠：偶尔滑落
+    for (const d of this.glass) {
+      d.wait -= dt;
+      if (d.wait < 0) { d.vy = 60 + Math.random() * 80; d.wait = 3 + Math.random() * 8; }
+      if (d.vy > 0) { d.y += d.vy * dt; d.vy -= 50 * dt; }
+      if (d.y > H + 10) { d.y = -10; d.x = Math.random() * W; }
+      const rg = g.createRadialGradient(d.x - d.r * 0.3, d.y - d.r * 0.4, 0, d.x, d.y, d.r);
+      rg.addColorStop(0, 'rgba(255,255,255,0.55)'); rg.addColorStop(0.4, 'rgba(220,235,255,0.12)');
+      rg.addColorStop(0.85, 'rgba(10,20,35,0.25)'); rg.addColorStop(1, 'rgba(10,20,35,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(d.x, d.y, d.r, 0, 6.283); g.fill();
+    }
+  }
+
+  drawSnow(dt, windK) {
+    const g = this.g, W = this.W, H = this.H;
+    const L = [[1.2, 0.55, 28], [2.2, 0.75, 46], [4.2, 0.9, 74]];
+    for (const f of this.flakes) {
+      const [r, a, sp] = L[f.layer];
+      f.y += dt * sp * f.v;
+      f.x += dt * (Math.sin(this.t * 0.8 + f.p) * 14 + this.wind * 0.6) * (0.5 + f.layer * 0.25);
+      if (f.y > H + 8) { f.y = -8; f.x = Math.random() * W; }
+      if (f.x > W + 8) f.x = -8;
+      if (f.layer === 2) {
+        const rg = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 1.6);
+        rg.addColorStop(0, `rgba(255,255,255,${a})`); rg.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = rg; g.beginPath(); g.arc(f.x, f.y, r * 1.6, 0, 6.283); g.fill();
+      } else {
+        g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(f.x, f.y, r, 0, 6.283); g.fill();
+      }
+    }
+  }
+
+  drawFog(dt, windK) {
+    const g = this.g, W = this.W, H = this.H;
+    for (const f of this.fogs) {
+      f.x += dt * f.v * windK;
+      if (f.x - f.w / 2 > W) f.x = -f.w / 2;
+      g.save(); g.translate(f.x, f.y); g.scale(1, 0.22);
+      const rg = g.createRadialGradient(0, 0, 0, 0, 0, f.w / 2);
+      rg.addColorStop(0, 'rgba(235,238,242,0.38)'); rg.addColorStop(1, 'rgba(235,238,242,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, f.w / 2, 0, 6.283); g.fill();
+      g.restore();
+    }
+    const bg = g.createLinearGradient(0, H * 0.3, 0, H);
+    bg.addColorStop(0, 'rgba(225,230,235,0)'); bg.addColorStop(1, 'rgba(225,230,235,0.35)');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  }
+
+  drawStorm(dt) {
+    const g = this.g, W = this.W, H = this.H;
+    this.nextBolt -= dt;
+    if (this.nextBolt <= 0) {
+      // 中点位移法生成带分叉的闪电
+      const pts = [[W * (0.2 + Math.random() * 0.6), 40]];
+      let x = pts[0][0], y = 40;
+      while (y < H * (0.42 + Math.random() * 0.15)) { y += 14 + Math.random() * 22; x += (Math.random() - 0.5) * 46; pts.push([x, y]); }
+      const branch = [];
+      const bi = 2 + Math.floor(Math.random() * (pts.length - 3));
+      let bx = pts[bi][0], by = pts[bi][1]; branch.push([bx, by]);
+      for (let i = 0; i < 5; i++) { by += 12 + Math.random() * 16; bx += 10 + Math.random() * 18; branch.push([bx, by]); }
+      this.bolt = { pts, branch, life: 0 };
+      this.flash = 1;
+      this.nextBolt = 2.5 + Math.random() * 5;
+    }
+    if (this.flash > 0) {
+      g.fillStyle = `rgba(200,210,255,${this.flash * 0.28})`; g.fillRect(0, 0, W, H);
+      this.flash -= dt * 2.6;
+    }
+    if (this.bolt) {
+      const b = this.bolt; b.life += dt;
+      const a = b.life < 0.08 ? 1 : b.life < 0.16 ? 0.3 : b.life < 0.26 ? 0.9 : Math.max(0, 1 - (b.life - 0.26) * 4);
+      if (a <= 0) { this.bolt = null; return; }
+      g.save(); g.globalCompositeOperation = 'lighter';
+      g.shadowColor = 'rgba(170,190,255,0.9)'; g.shadowBlur = 18;
+      const path = (p, wdt) => { g.lineWidth = wdt; g.beginPath(); g.moveTo(p[0][0], p[0][1]); p.forEach(q => g.lineTo(q[0], q[1])); g.stroke(); };
+      g.strokeStyle = `rgba(230,236,255,${a})`;
+      path(b.pts, 2.4); path(b.branch, 1.2);
+      g.restore();
+    }
+  }
+
+  drawWind(dt) {
+    const g = this.g, W = this.W, H = this.H;
+    const k = clamp((this.wind - 25) / 25, 0, 1);
+    g.lineWidth = 1;
+    for (const s of this.streaks) {
+      s.x += dt * 420 * s.v;
+      if (s.x - s.l > W) { s.x = -s.l; s.y = Math.random() * H; }
+      const lg = g.createLinearGradient(s.x - s.l, 0, s.x, 0);
+      lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, `rgba(255,255,255,${0.16 * k})`);
+      g.strokeStyle = lg;
+      g.beginPath(); g.moveTo(s.x - s.l, s.y); g.quadraticCurveTo(s.x - s.l / 2, s.y - 8, s.x, s.y); g.stroke();
+    }
+    for (const l of this.leaves) {
+      l.x += dt * 240; l.y += Math.sin(this.t * 2 + l.p) * 40 * dt + 20 * dt; l.p += dt * 3;
+      if (l.x > W + 20) { l.x = -20; l.y = Math.random() * H; }
+      g.save(); g.translate(l.x, l.y); g.rotate(l.p); g.scale(1, Math.cos(l.p * 1.3));
+      g.fillStyle = `rgba(214,170,90,${0.7 * k})`;
+      g.beginPath(); g.ellipse(0, 0, l.s, l.s * 0.45, 0, 0, 6.283); g.fill();
+      g.restore();
+    }
+  }
+}
+
+/* ================= 页面交互 ================= */
+const $ = id => document.getElementById(id);
+const main = new Scene($('main'));
+let weather = 'clear';
+const minis = [];
+WEATHERS.forEach(([k, name]) => {
+  const b = document.createElement('button'); b.textContent = name; b.dataset.k = k;
+  b.onclick = () => { weather = k; sync(); }; $('wbtns').appendChild(b);
+  const m = document.createElement('div'); m.className = 'mini';
+  m.innerHTML = `<canvas></canvas><span>${name}</span>`; $('grid').appendChild(m);
+  m.onclick = () => { weather = k; sync(); };
+  minis.push({ k, scene: null, el: m });
+});
+[['清晨', 7.1], ['正午', 12.3], ['傍晚', 17.4], ['深夜', 22.5]].forEach(([n, v]) => {
+  const b = document.createElement('button'); b.textContent = n;
+  b.onclick = () => { $('hour').value = v; sync(); }; $('tbtns').appendChild(b);
+});
+requestAnimationFrame(() => minis.forEach(m => { m.scene = new Scene(m.el.querySelector('canvas'), 0.5); m.scene.set(m.k, 7, 8, 0); }));
+['hour', 'wind', 'scroll'].forEach(id => $(id).oninput = sync);
+$('showui').onchange = sync;
+function fmt(h) { const hh = Math.floor(h) % 24, mm = Math.floor((h - Math.floor(h)) * 60); return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; }
+function sync() {
+  const h = +$('hour').value;
+  document.querySelectorAll('#wbtns button').forEach(b => b.classList.toggle('on', b.dataset.k === weather));
+  $('hv').textContent = fmt(h); $('clock').textContent = fmt(h); $('gt').textContent = fmt(h);
+  $('wv').textContent = $('wind').value + ' km/h';
+  $('sv').textContent = Math.round($('scroll').value * 100) + '%';
+  $('ui').style.opacity = $('showui').checked ? 1 : 0;
+  $('ui').style.transform = `translateY(${-$('scroll').value * 260}px)`;
+  $('wname').textContent = WEATHERS.find(w => w[0] === weather)[1];
+}
+sync();
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  main.set(weather, +$('hour').value, +$('wind').value, +$('scroll').value);
+  main.frame(dt);
+  minis.forEach(m => { if (m.scene) { m.scene.set(m.k, +$('hour').value, +$('wind').value, 0); m.scene.frame(dt); } });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

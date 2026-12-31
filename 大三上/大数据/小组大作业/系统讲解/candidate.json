@@ -1,0 +1,50 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "数据急诊室怎么运行",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "小组大作业/系统讲解/system-overview.html"
+  },
+  "lanes": [
+    { "id": "data", "label": "流水线：一直在跑，不用 AI" },
+    { "id": "watch", "label": "体检：一直在看，不用 AI" },
+    { "id": "agent", "label": "AI 医生：出事才叫" },
+    { "id": "prog", "label": "程序与人：验证、批准、上线" }
+  ],
+  "mainPath": ["source", "kafka", "flink", "mysql", "screen"],
+  "nodes": [
+    { "id": "source", "lane": "data", "col": 0, "type": "external", "label": "订单来源", "sublabel": "重放真实交易" },
+    { "id": "kafka", "lane": "data", "col": 1, "type": "messagebus", "label": "传送带 Kafka", "sublabel": "原始数据都留底" },
+    { "id": "flink", "lane": "data", "col": 2, "type": "backend", "label": "清洗工 Flink", "sublabel": "按规则整理统计" },
+    { "id": "mysql", "lane": "data", "col": 3, "type": "database", "label": "账本 MySQL", "sublabel": "明细与销售额" },
+    { "id": "screen", "lane": "data", "col": 4, "type": "frontend", "label": "大屏", "sublabel": "给老板看的数字" },
+    { "id": "monitor", "lane": "watch", "col": 1, "type": "security", "label": "体检员", "sublabel": "每 10 秒查一次" },
+    { "id": "diagnose", "lane": "agent", "col": 1, "type": "cloud", "label": "查病因", "sublabel": "翻数据找证据" },
+    { "id": "plan", "lane": "agent", "col": 2, "type": "cloud", "label": "开药方", "sublabel": "写新的清洗规则" },
+    { "id": "shadow", "lane": "prog", "col": 2, "type": "backend", "label": "试药", "sublabel": "旁边重算一遍" },
+    { "id": "human", "lane": "prog", "col": 3, "type": "security", "label": "人批准", "sublabel": "看诊断书再点头" },
+    { "id": "deploy", "lane": "prog", "col": 4, "type": "backend", "label": "程序上线", "sublabel": "先备份再换规则" },
+    { "id": "recheck", "lane": "prog", "col": 5, "type": "backend", "label": "复查", "sublabel": "不过就自动退回" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "source", "to": "kafka", "label": "每秒120条", "variant": "default" },
+    { "id": "e2", "from": "kafka", "to": "flink", "variant": "default" },
+    { "id": "e3", "from": "flink", "to": "mysql", "variant": "default" },
+    { "id": "e4", "from": "mysql", "to": "screen", "variant": "default" },
+    { "id": "e5", "from": "kafka", "to": "monitor", "label": "同时体检", "variant": "default" },
+    { "id": "e6", "from": "monitor", "to": "diagnose", "label": "有异常才叫", "variant": "security" },
+    { "id": "e7", "from": "diagnose", "to": "plan", "variant": "emphasis" },
+    { "id": "e8", "from": "plan", "to": "shadow", "label": "送去试", "variant": "emphasis" },
+    { "id": "e9", "from": "shadow", "to": "diagnose", "label": "没过，重想", "variant": "dashed", "role": "return" },
+    { "id": "e10", "from": "shadow", "to": "human", "label": "8项都过", "variant": "emphasis" },
+    { "id": "e11", "from": "human", "to": "deploy", "label": "批准", "variant": "emphasis" },
+    { "id": "e12", "from": "deploy", "to": "recheck", "variant": "default" },
+    { "id": "e13", "from": "deploy", "to": "flink", "label": "换新规则，从故障前重算", "variant": "emphasis", "role": "return" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "AI 什么时候干活", "items": ["平时一次都不调用，不花钱", "体检员报警约 11 秒后才开始查"] },
+    { "dot": "rose", "title": "AI 不能干什么", "items": ["没有上线、改库、回退的权限", "看不到标准答案"] }
+  ]
+}

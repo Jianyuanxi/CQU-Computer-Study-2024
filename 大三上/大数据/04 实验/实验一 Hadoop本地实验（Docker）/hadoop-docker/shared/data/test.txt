@@ -1,0 +1,3 @@
+hello world hello hadoop
+hadoop mapreduce word count
+hello mapreduce
